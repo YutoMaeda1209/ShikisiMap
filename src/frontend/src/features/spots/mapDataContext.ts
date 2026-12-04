@@ -10,6 +10,7 @@ export type MapDataContextType = {
   shownSpots: Spot[];
   status: "loading" | "ready" | "error";
   reload: () => void;
+  query: string;
   setQuery: (query: string) => void;
   visitFilter: VisitFilter;
   setVisitFilter: (filter: VisitFilter) => void;

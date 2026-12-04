@@ -1,16 +1,20 @@
+import Alert from "@mui/material/Alert";
+import Button from "@mui/material/Button";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogContentText from "@mui/material/DialogContentText";
+import DialogTitle from "@mui/material/DialogTitle";
+import Snackbar from "@mui/material/Snackbar";
 import { useEffect, useState } from "react";
 import AccountDialog, { LocalImportSection } from "../auth/AccountDialog";
 import { useAuth } from "../auth/authContext";
-import Dialog from "../../components/Dialog";
 import { useMapData } from "../spots/mapDataContext";
 import VisitDialog from "../visits/VisitDialog";
-import { useVisits } from "../visits/visitsContext";
+import { useVisits, visitDialogEvent } from "../visits/visitsContext";
+import { accountDialogEvent, noticeEvent } from "./dialogEvents";
 
-type OpenDialog =
-  | { kind: "visit"; spotId: string }
-  | { kind: "account" }
-  | { kind: "notice"; message: string }
-  | null;
+type OpenDialog = { kind: "visit"; spotId: string } | { kind: "account" } | null;
 
 // Remembers for this tab that the visitor put the import off, so that the
 // question is not repeated on every reload.
@@ -24,13 +28,14 @@ function wasImportDismissed(): boolean {
   }
 }
 
-// Shows the dialogs that other components ask for through window events,
-// and the question to import local records after signing in.
+// Shows the dialogs and notices that other components ask for through window
+// events, and the question to import local records after signing in.
 function DialogHost() {
   const { me } = useAuth();
   const { allSpots } = useMapData();
   const { localImportCount } = useVisits();
   const [open, setOpen] = useState<OpenDialog>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [importDismissed, setImportDismissed] = useState(wasImportDismissed);
 
   useEffect(() => {
@@ -41,15 +46,15 @@ function DialogHost() {
       setOpen({ kind: "account" });
     }
     function openNotice(event: Event) {
-      setOpen({ kind: "notice", message: (event as CustomEvent<string>).detail });
+      setNotice((event as CustomEvent<string>).detail);
     }
-    window.addEventListener("visit:open", openVisit);
-    window.addEventListener("account:open", openAccount);
-    window.addEventListener("notice:show", openNotice);
+    window.addEventListener(visitDialogEvent, openVisit);
+    window.addEventListener(accountDialogEvent, openAccount);
+    window.addEventListener(noticeEvent, openNotice);
     return () => {
-      window.removeEventListener("visit:open", openVisit);
-      window.removeEventListener("account:open", openAccount);
-      window.removeEventListener("notice:show", openNotice);
+      window.removeEventListener(visitDialogEvent, openVisit);
+      window.removeEventListener(accountDialogEvent, openAccount);
+      window.removeEventListener(noticeEvent, openNotice);
     };
   }, []);
 
@@ -64,39 +69,37 @@ function DialogHost() {
     setImportDismissed(true);
   }
 
-  if (open?.kind === "visit") {
-    const spot = allSpots.find((s) => s.id === open.spotId);
-    return spot ? <VisitDialog spot={spot} onClose={close} /> : null;
-  }
-  if (open?.kind === "account") {
-    return <AccountDialog onClose={close} />;
-  }
-  if (open?.kind === "notice") {
-    return (
-      <Dialog title="お知らせ" onClose={close}>
-        <p>{open.message}</p>
-        <div className="dialogActions">
-          <button type="button" className="primary" onClick={close}>
-            閉じる
-          </button>
-        </div>
+  const visitSpot = open?.kind === "visit" ? allSpots.find((s) => s.id === open.spotId) : undefined;
+  const isImportOpen = open === null && me !== null && localImportCount > 0 && !importDismissed;
+
+  return (
+    <>
+      {visitSpot ? <VisitDialog spot={visitSpot} onClose={close} /> : null}
+      <AccountDialog open={open?.kind === "account"} onClose={close} />
+      <Dialog open={isImportOpen} onClose={dismissImport} fullWidth maxWidth="xs">
+        <DialogTitle>訪問記録の取り込み</DialogTitle>
+        <DialogContent>
+          <LocalImportSection onDone={dismissImport} />
+          <DialogContentText variant="body2" sx={{ mt: 2 }}>
+            あとで取り込む場合は、アカウントメニューから行えます。
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={dismissImport}>あとで</Button>
+        </DialogActions>
       </Dialog>
-    );
-  }
-  if (me && localImportCount > 0 && !importDismissed) {
-    return (
-      <Dialog title="訪問記録の取り込み" onClose={dismissImport}>
-        <LocalImportSection onDone={dismissImport} />
-        <div className="dialogActions">
-          <button type="button" onClick={dismissImport}>
-            あとで
-          </button>
-        </div>
-        <p className="dialogNote">あとで取り込む場合は、アカウントメニューから行えます。</p>
-      </Dialog>
-    );
-  }
-  return null;
+      <Snackbar
+        open={notice !== null}
+        autoHideDuration={6000}
+        onClose={() => setNotice(null)}
+        anchorOrigin={{ vertical: "top", horizontal: "center" }}
+      >
+        <Alert severity="info" variant="filled" onClose={() => setNotice(null)} sx={{ width: "100%" }}>
+          {notice}
+        </Alert>
+      </Snackbar>
+    </>
+  );
 }
 
 export default DialogHost;

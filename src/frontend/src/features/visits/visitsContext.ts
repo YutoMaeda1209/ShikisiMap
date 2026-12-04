@@ -30,7 +30,9 @@ export function useVisits(): VisitsContextType {
   return ctx;
 }
 
+export const visitDialogEvent = "visit:open";
+
 /** Opens the dialog for recording and reviewing the visits to a spot. */
 export function requestVisitDialog(spotId: string): void {
-  window.dispatchEvent(new CustomEvent("visit:open", { detail: spotId }));
+  window.dispatchEvent(new CustomEvent(visitDialogEvent, { detail: spotId }));
 }

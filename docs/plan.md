@@ -97,7 +97,9 @@ HAProxy はホスト名で shikisimap VM の 80 番へ転送しているだけ�
 - MUI の導入 (地図以外の UI は既存の自作コンポーネントを使わず MUI で作る)
   - `ThemeProvider` と `CssBaseline` をアプリのルートに置き、色やフォントはテーマで管理する
   - 自作の `components/Dialog.tsx` を MUI の `Dialog` に置き換え、以降のフェーズのダイアログやメニューも MUI のコンポーネントで作る
-  - サイドバーは `Drawer`、モバイル幅のボトムシートは `SwipeableDrawer` で作り、自作の `BottomSheet.tsx` を削除する
+  - 広い画面ではサイドバーを常時表示の `Drawer` で作る
+  - モバイル幅では、スポット一覧を `SwipeableDrawer`、選択中のスポットを地図を操作できたままの `Drawer` (`variant="persistent"`) で下から表示し、自作の `BottomSheet.tsx` を削除する
+  - 一覧の仮想スクロールは `react-window` を継続する。動画は `react-lite-youtube-embed` を継続する
   - ボタン、リスト、カードなどは MUI のコンポーネントを使い、不要になった自作の CSS を削除する
   - アイコンは `@mui/icons-material` に揃える。マーカー内のアイコンは `renderToStaticMarkup` で SVG 文字列にして `L.divIcon` に渡す
 - データ取得

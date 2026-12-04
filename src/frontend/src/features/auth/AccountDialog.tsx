@@ -1,21 +1,37 @@
+import CloseIcon from "@mui/icons-material/Close";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DownloadIcon from "@mui/icons-material/Download";
+import GoogleIcon from "@mui/icons-material/Google";
+import LogoutIcon from "@mui/icons-material/Logout";
+import Alert from "@mui/material/Alert";
+import Button from "@mui/material/Button";
+import Dialog from "@mui/material/Dialog";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
+import Divider from "@mui/material/Divider";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import IconButton from "@mui/material/IconButton";
+import Link from "@mui/material/Link";
+import Stack from "@mui/material/Stack";
+import Switch from "@mui/material/Switch";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
-import { useAuth } from "./authContext";
-import Dialog from "../../components/Dialog";
-import { useMapData } from "../spots/mapDataContext";
 import { profileUrl } from "../../lib/route";
-import {
-  downloadBlob,
-  exportAccountVisits,
-  exportLocalVisits,
-  type ExportFormat,
-} from "../visits/visitStore";
+import { useMapData } from "../spots/mapDataContext";
+import { downloadBlob, exportAccountVisits, exportLocalVisits, type ExportFormat } from "../visits/visitStore";
 import { useVisits } from "../visits/visitsContext";
+import { useAuth } from "./authContext";
 
 const maxDisplayNameLength = 50;
 
-type AccountDialogProps = {
-  onClose: () => void;
-};
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <Typography variant="subtitle2" component="h3" sx={{ fontWeight: "bold" }}>
+      {children}
+    </Typography>
+  );
+}
 
 function ExportSection() {
   const { visits, storage } = useVisits();
@@ -25,8 +41,7 @@ function ExportSection() {
   async function exportVisits(format: ExportFormat) {
     setError(null);
     try {
-      const blob =
-        storage === "account" ? await exportAccountVisits(format) : exportLocalVisits(format, allSpots);
+      const blob = storage === "account" ? await exportAccountVisits(format) : exportLocalVisits(format, allSpots);
       downloadBlob(blob, `shikisimap-visits.${format}`);
     } catch {
       setError("エクスポートできませんでした。");
@@ -34,25 +49,27 @@ function ExportSection() {
   }
 
   return (
-    <section>
-      <h3>訪問記録のエクスポート</h3>
-      <p className="dialogNote">
+    <Stack spacing={1}>
+      <SectionTitle>訪問記録のエクスポート</SectionTitle>
+      <Typography variant="body2" color="text.secondary">
         {storage === "account" ? "アカウント" : "この端末"}の訪問記録 {visits.length} 件をファイルに保存します。
-      </p>
-      <div className="dialogActions">
-        <button type="button" onClick={() => exportVisits("csv")} disabled={visits.length === 0}>
-          CSV
-        </button>
-        <button type="button" onClick={() => exportVisits("json")} disabled={visits.length === 0}>
-          JSON
-        </button>
-      </div>
-      {error ? (
-        <p className="dialogError" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </section>
+      </Typography>
+      <Stack direction="row" spacing={1}>
+        {(["csv", "json"] as const).map((format) => (
+          <Button
+            key={format}
+            variant="outlined"
+            size="small"
+            startIcon={<DownloadIcon />}
+            onClick={() => exportVisits(format)}
+            disabled={visits.length === 0}
+          >
+            {format.toUpperCase()}
+          </Button>
+        ))}
+      </Stack>
+      {error ? <Alert severity="error">{error}</Alert> : null}
+    </Stack>
   );
 }
 
@@ -60,72 +77,71 @@ function ExportSection() {
 export function LocalImportSection({ onDone }: { onDone?: () => void }) {
   const { localImportCount, importLocal, discardLocal } = useVisits();
   const [state, setState] = useState<"idle" | "busy" | "confirmDiscard">("idle");
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
 
   async function runImport() {
     setState("busy");
     try {
       const result = await importLocal();
-      setMessage(
-        `${result.created.length} 件を取り込みました。` +
-          (result.skipped > 0 ? `${result.skipped} 件は登録済みのため取り込みませんでした。` : "")
-      );
+      setMessage({
+        text:
+          `${result.created.length} 件を取り込みました。` +
+          (result.skipped > 0 ? `${result.skipped} 件は登録済みのため取り込みませんでした。` : ""),
+        isError: false,
+      });
       onDone?.();
     } catch {
       // A record of a spot that no longer exists makes the server refuse all of them.
-      setMessage("取り込めませんでした。記録はこの端末に残っています。");
+      setMessage({ text: "取り込めませんでした。記録はこの端末に残っています。", isError: true });
     } finally {
       setState("idle");
     }
   }
 
-  if (localImportCount === 0) {
-    return message ? (
-      <section>
-        <p role="status">{message}</p>
-      </section>
-    ) : null;
-  }
+  const result = message ? <Alert severity={message.isError ? "error" : "success"}>{message.text}</Alert> : null;
+  if (localImportCount === 0) return result;
 
   return (
-    <section>
-      <p>
+    <Stack spacing={1}>
+      <Typography variant="body2">
         この端末にログイン前の訪問記録が {localImportCount} 件あります。アカウントに取り込みますか?
-      </p>
+      </Typography>
       {state === "confirmDiscard" ? (
-        <div className="dialogActions">
-          <span>この端末の記録を破棄しますか? 元に戻せません。</span>
-          <button
-            type="button"
-            className="danger"
-            onClick={() => {
-              discardLocal();
-              setState("idle");
-              onDone?.();
-            }}
-          >
-            破棄する
-          </button>
-          <button type="button" onClick={() => setState("idle")}>
-            キャンセル
-          </button>
-        </div>
+        <Alert
+          severity="warning"
+          action={
+            <Stack direction="row">
+              <Button
+                color="error"
+                size="small"
+                onClick={() => {
+                  discardLocal();
+                  setState("idle");
+                  onDone?.();
+                }}
+              >
+                破棄する
+              </Button>
+              <Button color="inherit" size="small" onClick={() => setState("idle")}>
+                キャンセル
+              </Button>
+            </Stack>
+          }
+        >
+          この端末の記録を破棄しますか? 元に戻せません。
+        </Alert>
       ) : (
-        <div className="dialogActions">
-          <button type="button" className="primary" onClick={runImport} disabled={state === "busy"}>
+        <Stack direction="row" spacing={1}>
+          <Button variant="contained" onClick={runImport} loading={state === "busy"}>
             取り込む
-          </button>
-          <button type="button" className="danger" onClick={() => setState("confirmDiscard")} disabled={state === "busy"}>
+          </Button>
+          <Button color="error" onClick={() => setState("confirmDiscard")} disabled={state === "busy"}>
             破棄する
-          </button>
-        </div>
+          </Button>
+        </Stack>
       )}
-      {message ? (
-        <p className="dialogError" role="alert">
-          {message}
-        </p>
-      ) : null}
-    </section>
+      {result}
+    </Stack>
   );
 }
 
@@ -153,63 +169,69 @@ function ProfileSection() {
   const url = profileUrl(me.id);
 
   return (
-    <section>
-      <p className="dialogNote">{me.email}</p>
-      <form
-        className="dialogBody"
-        style={{ padding: 0 }}
+    <Stack spacing={1.5}>
+      <Typography variant="body2" color="text.secondary">
+        {me.email}
+      </Typography>
+      <Stack
+        component="form"
+        direction="row"
+        spacing={1}
+        sx={{ alignItems: "flex-start" }}
         onSubmit={(event) => {
           event.preventDefault();
           void save({ displayName: trimmed }, "表示名を保存しました。");
         }}
       >
-        <label>
-          表示名 (公開プロフィールに表示されます)
-          <input
-            type="text"
-            value={displayName}
-            maxLength={maxDisplayNameLength}
-            onChange={(e) => setDisplayName(e.target.value)}
-            required
-          />
-        </label>
-        <div className="dialogActions">
-          <button type="submit" disabled={isSaving || trimmed === "" || trimmed === me.displayName}>
-            表示名を保存
-          </button>
-        </div>
-      </form>
-      <label className="inline">
-        <input
-          type="checkbox"
-          checked={me.profilePublic}
-          disabled={isSaving}
-          onChange={(e) =>
-            void save(
-              { profilePublic: e.target.checked },
-              e.target.checked ? "プロフィールを公開しました。" : "プロフィールを非公開にしました。"
-            )
-          }
+        <TextField
+          label="表示名"
+          helperText="公開プロフィールに表示されます"
+          size="small"
+          fullWidth
+          required
+          value={displayName}
+          onChange={(e) => setDisplayName(e.target.value)}
+          slotProps={{ htmlInput: { maxLength: maxDisplayNameLength } }}
         />
-        プロフィールを公開する
-      </label>
+        <Button
+          type="submit"
+          variant="outlined"
+          disabled={isSaving || trimmed === "" || trimmed === me.displayName}
+          sx={{ flexShrink: 0, mt: 0.25 }}
+        >
+          保存
+        </Button>
+      </Stack>
+      <FormControlLabel
+        control={
+          <Switch
+            checked={me.profilePublic}
+            disabled={isSaving}
+            onChange={(e) =>
+              void save(
+                { profilePublic: e.target.checked },
+                e.target.checked ? "プロフィールを公開しました。" : "プロフィールを非公開にしました。"
+              )
+            }
+          />
+        }
+        label="プロフィールを公開する"
+      />
       {me.profilePublic ? (
-        <p className="profileUrl">
+        <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
           表示名と訪問済みスポットの一覧が公開されます (訪問日時とメモは公開されません)。
           <br />
-          <a href={url} target="_blank" rel="noopener noreferrer">
+          <Link href={url} target="_blank" rel="noopener noreferrer">
             {url}
-          </a>
-        </p>
+          </Link>
+        </Typography>
       ) : (
-        <p className="dialogNote">公開すると、表示名と訪問済みスポットの一覧を URL で共有できます。</p>
+        <Typography variant="body2" color="text.secondary">
+          公開すると、表示名と訪問済みスポットの一覧を URL で共有できます。
+        </Typography>
       )}
-      {message ? (
-        <p className={message.isError ? "dialogError" : "dialogNote"} role={message.isError ? "alert" : "status"}>
-          {message.text}
-        </p>
-      ) : null}
-    </section>
+      {message ? <Alert severity={message.isError ? "error" : "success"}>{message.text}</Alert> : null}
+    </Stack>
   );
 }
 
@@ -229,75 +251,79 @@ function SessionSection({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <section>
+    <Stack spacing={1}>
       {isConfirmingDelete ? (
-        <>
-          <p>
-            アカウントと、アカウントに保存した訪問記録をすべて削除します。元に戻せません。
-          </p>
-          <div className="dialogActions">
-            <button
-              type="button"
-              className="danger"
-              onClick={() => run(deleteAccount, "アカウントを削除できませんでした。")}
-            >
-              アカウントを削除する
-            </button>
-            <button type="button" onClick={() => setIsConfirmingDelete(false)}>
-              キャンセル
-            </button>
-          </div>
-        </>
+        <Alert
+          severity="warning"
+          action={
+            <Stack direction="row">
+              <Button color="error" size="small" onClick={() => run(deleteAccount, "アカウントを削除できませんでした。")}>
+                削除する
+              </Button>
+              <Button color="inherit" size="small" onClick={() => setIsConfirmingDelete(false)}>
+                キャンセル
+              </Button>
+            </Stack>
+          }
+        >
+          アカウントと、アカウントに保存した訪問記録をすべて削除します。元に戻せません。
+        </Alert>
       ) : (
-        <div className="dialogActions">
-          <button type="button" onClick={() => run(logout, "ログアウトできませんでした。")}>
+        <Stack direction="row" spacing={1}>
+          <Button variant="outlined" startIcon={<LogoutIcon />} onClick={() => run(logout, "ログアウトできませんでした。")}>
             ログアウト
-          </button>
-          <button type="button" className="danger" onClick={() => setIsConfirmingDelete(true)}>
+          </Button>
+          <Button color="error" startIcon={<DeleteIcon />} onClick={() => setIsConfirmingDelete(true)}>
             アカウントを削除
-          </button>
-        </div>
+          </Button>
+        </Stack>
       )}
-      {error ? (
-        <p className="dialogError" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </section>
+      {error ? <Alert severity="error">{error}</Alert> : null}
+    </Stack>
   );
 }
 
+type AccountDialogProps = {
+  open: boolean;
+  onClose: () => void;
+};
+
 // The user menu: login when signed out, and the account settings when signed in.
-function AccountDialog({ onClose }: AccountDialogProps) {
+function AccountDialog({ open, onClose }: AccountDialogProps) {
   const { me, login } = useAuth();
 
-  if (!me) {
-    return (
-      <Dialog title="ログイン" onClose={onClose}>
-        <section>
-          <p>
-            ログインすると、訪問記録をアカウントに保存して複数の端末で見られます。ログインしなくても、記録はこの端末に保存できます。
-          </p>
-          <div className="dialogActions">
-            <button type="button" className="primary" onClick={login}>
-              Google でログイン
-            </button>
-          </div>
-        </section>
-        <hr className="dialogDivider" />
-        <ExportSection />
-      </Dialog>
-    );
-  }
-
   return (
-    <Dialog title="アカウント" onClose={onClose}>
-      <ProfileSection />
-      <hr className="dialogDivider" />
-      <LocalImportSection />
-      <ExportSection />
-      <hr className="dialogDivider" />
-      <SessionSection onClose={onClose} />
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
+      <DialogTitle sx={{ pr: 6 }}>{me ? "アカウント" : "ログイン"}</DialogTitle>
+      <IconButton aria-label="閉じる" onClick={onClose} sx={{ position: "absolute", right: 8, top: 8 }}>
+        <CloseIcon />
+      </IconButton>
+      <DialogContent>
+        {/* The dialog unmounts its content when closed, so the forms start from the saved values. */}
+        <Stack spacing={2} divider={<Divider />}>
+            {me ? (
+              <ProfileSection />
+            ) : (
+              <Stack spacing={1.5}>
+                <Typography variant="body2">
+                  ログインすると、訪問記録をアカウントに保存して複数の端末で見られます。ログインしなくても、記録はこの端末に保存できます。
+                </Typography>
+                <Button variant="contained" startIcon={<GoogleIcon />} onClick={login}>
+                  Google でログイン
+                </Button>
+              </Stack>
+            )}
+            {me ? (
+              <Stack spacing={2}>
+                <LocalImportSection />
+                <ExportSection />
+              </Stack>
+            ) : (
+              <ExportSection />
+            )}
+            {me ? <SessionSection onClose={onClose} /> : null}
+          </Stack>
+      </DialogContent>
     </Dialog>
   );
 }

@@ -55,7 +55,7 @@ function MapDataProvider({ onlySpotIds, children }: MapDataProviderProps) {
 
   return (
     <MapDataContext.Provider
-      value={{ allSpots, shownSpots, status, reload, setQuery, visitFilter, setVisitFilter }}
+      value={{ allSpots, shownSpots, status, reload, query, setQuery, visitFilter, setVisitFilter }}
     >
       {children}
     </MapDataContext.Provider>

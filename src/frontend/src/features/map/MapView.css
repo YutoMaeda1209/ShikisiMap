@@ -1,11 +1,3 @@
-.map {
-    position: absolute;
-    top: 0;
-    right: 0;
-    height: 100%;
-    width: 100%;
-}
-
 /* Spot pin. The marker is anchored at the bottom centre, the tip of the pin. */
 .spotPin {
     position: relative;
@@ -37,26 +29,18 @@
 .spotPinIcon {
     position: absolute;
     top: 6px;
-    left: 0;
-    width: 28px;
+    left: 6px;
+    width: 16px;
+    height: 16px;
     color: #fff;
-    font-family: "bootstrap-icons";
-    font-size: 14px;
-    line-height: 16px;
-    text-align: center;
 }
 
 /* The state is shown by the icon too, not by the colour alone. */
-.spotPin.unvisited .spotPinIcon::before {
-    content: "\f4f4"; /* bi-play-fill */
-}
-
-.spotPin.visited .spotPinIcon::before {
-    content: "\f633"; /* bi-check-lg */
-}
-
-.spotPin.closed .spotPinIcon::before {
-    content: "\f659"; /* bi-x-lg */
+.spotPinIcon svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
 }
 
 /* The pin of the selected spot inside the clusterer, covered by the selected marker. */

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { showNotice } from "../dialogs/dialogEvents";
 import { useLocationSelection } from "./locationSelectionContext";
 
 // Keeps the URL and the page in sync: the selected spot lives in the
@@ -20,9 +21,7 @@ function UrlManager() {
       params.delete("login");
       const query = params.toString();
       window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
-      window.dispatchEvent(
-        new CustomEvent("notice:show", { detail: "ログインできませんでした。もう一度お試しください。" })
-      );
+      showNotice("ログインできませんでした。もう一度お試しください。");
     }
 
     if (selectedId !== null) return;

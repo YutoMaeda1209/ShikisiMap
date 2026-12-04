@@ -1,6 +1,9 @@
+import Alert from "@mui/material/Alert";
+import Button from "@mui/material/Button";
+import CircularProgress from "@mui/material/CircularProgress";
+import Stack from "@mui/material/Stack";
 import { useEffect, useState } from "react";
-import MapView from "../features/map/MapView";
-import Sidebar from "../features/sidebar/Sidebar";
+import MapLayout from "../features/sidebar/MapLayout";
 import { ProfileStatus } from "../features/sidebar/SidebarStatus";
 import LocationSelectionProvider from "../features/spots/LocationSelectionProvider";
 import MapDataProvider from "../features/spots/MapDataProvider";
@@ -28,25 +31,24 @@ function ProfilePage({ userId }: { userId: string }) {
     };
   }, [userId]);
 
-  if (error) {
+  if (error || !profile) {
     return (
-      <div id="pageMessage">
-        <p>
-          {error === "notFound"
-            ? "このプロフィールは存在しないか、公開されていません。"
-            : "プロフィールを読み込めませんでした。"}
-        </p>
-        <a className="internal" href="/">
-          地図に戻る
-        </a>
-      </div>
-    );
-  }
-  if (!profile) {
-    return (
-      <div id="pageMessage">
-        <p>読み込み中…</p>
-      </div>
+      <Stack spacing={2} sx={{ height: "100dvh", p: 3, alignItems: "center", justifyContent: "center" }}>
+        {error ? (
+          <>
+            <Alert severity={error === "notFound" ? "info" : "error"}>
+              {error === "notFound"
+                ? "このプロフィールは存在しないか、公開されていません。"
+                : "プロフィールを読み込めませんでした。"}
+            </Alert>
+            <Button href="/" variant="outlined">
+              地図に戻る
+            </Button>
+          </>
+        ) : (
+          <CircularProgress aria-label="読み込み中" />
+        )}
+      </Stack>
     );
   }
 
@@ -54,10 +56,7 @@ function ProfilePage({ userId }: { userId: string }) {
     <LocationSelectionProvider>
       <ProfileVisitsProvider visitedSpotIds={profile.visitedSpotIds}>
         <MapDataProvider onlySpotIds={profile.visitedSpotIds}>
-          <div id="sidebarContainer">
-            <Sidebar status={<ProfileStatus profile={profile} />} />
-          </div>
-          <MapView />
+          <MapLayout status={<ProfileStatus profile={profile} />} />
           <UrlManager />
         </MapDataProvider>
       </ProfileVisitsProvider>

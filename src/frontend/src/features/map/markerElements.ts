@@ -1,5 +1,11 @@
 // DOM elements for the markers, drawn by Leaflet's divIcon. The look lives in
 // MapView.css.
+import CheckIcon from "@mui/icons-material/Check";
+import CloseIcon from "@mui/icons-material/Close";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
+import { createElement, type ComponentType } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 import type { Spot } from "../../lib/api";
 
 export type SpotState = "unvisited" | "visited" | "closed";
@@ -11,6 +17,25 @@ export function spotState(spot: Spot, visitedSpotIds: ReadonlySet<string>): Spot
 }
 
 const svgNamespace = "http://www.w3.org/2000/svg";
+
+// The pins are plain DOM elements owned by Leaflet, not React elements, so the
+// Material Icons of the states are rendered once and their SVG markup copied.
+// react-dom/server's renderToStaticMarkup would do the same, but would add its
+// whole server renderer to the bundle.
+function iconMarkup(icon: ComponentType): string {
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  flushSync(() => root.render(createElement(icon)));
+  const markup = container.innerHTML;
+  root.unmount();
+  return markup;
+}
+
+const stateIconMarkup: Record<SpotState, string> = {
+  unvisited: iconMarkup(PlayArrowIcon),
+  visited: iconMarkup(CheckIcon),
+  closed: iconMarkup(CloseIcon),
+};
 
 /** A teardrop pin, 28 x 36 px, with an icon for the state in its centre. */
 export function createPinElement(): HTMLDivElement {
@@ -31,7 +56,7 @@ export function createPinElement(): HTMLDivElement {
   path.setAttribute("stroke-width", "2");
   svg.appendChild(path);
 
-  // The glyph comes from CSS, chosen by the state class on the root.
+  // Filled in by updatePinElement, as it depends on the state.
   const icon = document.createElement("span");
   icon.className = "spotPinIcon";
 
@@ -40,6 +65,10 @@ export function createPinElement(): HTMLDivElement {
 }
 
 export function updatePinElement(root: HTMLElement, state: SpotState, selected: boolean): void {
+  if (!root.classList.contains(state)) {
+    const icon = root.querySelector(".spotPinIcon");
+    if (icon) icon.innerHTML = stateIconMarkup[state];
+  }
   root.className = `spotPin ${state}${selected ? " selected" : ""}`;
 }
 

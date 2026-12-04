@@ -1,7 +1,6 @@
 import AuthProvider from "../features/auth/AuthProvider";
 import DialogHost from "../features/dialogs/DialogHost";
-import MapView from "../features/map/MapView";
-import Sidebar from "../features/sidebar/Sidebar";
+import MapLayout from "../features/sidebar/MapLayout";
 import { VisitorStatus } from "../features/sidebar/SidebarStatus";
 import LocationSelectionProvider from "../features/spots/LocationSelectionProvider";
 import MapDataProvider from "../features/spots/MapDataProvider";
@@ -15,10 +14,7 @@ function MapPage() {
       <LocationSelectionProvider>
         <VisitsProvider>
           <MapDataProvider>
-            <div id="sidebarContainer">
-              <Sidebar status={<VisitorStatus />} />
-            </div>
-            <MapView />
+            <MapLayout status={<VisitorStatus />} />
             <DialogHost />
             <UrlManager />
           </MapDataProvider>
