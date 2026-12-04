@@ -92,8 +92,14 @@ HAProxy はホスト名で shikisimap VM の 80 番へ転送しているだけ�
 
 - 依存
   - 継続: `leaflet`、`react-leaflet`、`@types/leaflet`
-  - 追加: `leaflet.markercluster`、`@types/leaflet.markercluster`
-  - 削除: `uuid`
+  - 追加: `leaflet.markercluster`、`@types/leaflet.markercluster`、`@mui/material`、`@emotion/react`、`@emotion/styled`、`@mui/icons-material`
+  - 削除: `uuid`、`bootstrap-icons`
+- MUI の導入 (地図以外の UI は既存の自作コンポーネントを使わず MUI で作る)
+  - `ThemeProvider` と `CssBaseline` をアプリのルートに置き、色やフォントはテーマで管理する
+  - 自作の `components/Dialog.tsx` を MUI の `Dialog` に置き換え、以降のフェーズのダイアログやメニューも MUI のコンポーネントで作る
+  - サイドバーは `Drawer`、モバイル幅のボトムシートは `SwipeableDrawer` で作り、自作の `BottomSheet.tsx` を削除する
+  - ボタン、リスト、カードなどは MUI のコンポーネントを使い、不要になった自作の CSS を削除する
+  - アイコンは `@mui/icons-material` に揃える。マーカー内のアイコンは `renderToStaticMarkup` で SVG 文字列にして `L.divIcon` に渡す
 - データ取得
   - `MapDataProvider` を `GET /api/spots` から取得する形に変更する
   - `GeoProperties` を新しいモデル (spot + appearances) の型に置き換える
@@ -104,6 +110,7 @@ HAProxy はホスト名で shikisimap VM の 80 番へ転送しているだけ�
   - `leaflet.markercluster` のカスタムアイコン (件数、訪問済み割合のリング)
   - マップクリックでサイドバーを閉じる、選択時のパンなど既存挙動の移植
 - 一覧 (`SpotItem.tsx`)
+  - MUI の `List` / `Card` で作り直す
   - 複数の appearances がある場合の動画切り替え UI (既定は最新の動画)
   - 住所リンクは Google マップの検索 URL (Maps URLs) のままにする
 - Leaflet 既定のマーカー画像と `current_location.webp` を使わなくなるので削除する
@@ -123,6 +130,7 @@ HAProxy はホスト名で shikisimap VM の 80 番へ転送しているだけ�
 - フロント
   - `AuthProvider` (`GET /api/me` でログイン状態を取得)
   - ユーザーメニュー: ログイン / ログアウト、表示名編集、プロフィール公開設定、アカウント削除 (確認ダイアログ付き)
+  - UI は MUI のコンポーネントで作る (`Menu`、`Dialog`、`TextField`、`Switch` など)
 
 ## P5 訪問記録
 
@@ -133,6 +141,7 @@ HAProxy はホスト名で shikisimap VM の 80 番へ転送しているだけ�
   - `GET /api/spots` の訪問者数の集計
 - フロント
   - 訪問記録ストアを抽象化し、未ログイン時は localStorage、ログイン時は API を使う
+  - UI は MUI のコンポーネントで作る (`Dialog`、`TextField`、`ToggleButtonGroup`、`LinearProgress` など)
   - 訪問記録ダイアログ (訪問日時、メモ) と訪問履歴の表示・編集・削除
   - 一覧の「すべて / 訪問済み / 未訪問」フィルタ
   - 達成率表示 (閉業スポットを除外)
@@ -146,6 +155,7 @@ HAProxy はホスト名で shikisimap VM の 80 番へ転送しているだけ�
 - フロントに `/users/:id` ページを追加する
   - ページは 2 つだけなので、ルーターライブラリは入れず `UrlManager.tsx` を拡張して対応する
   - 表示名と訪問済みスポットの一覧・地図表示
+  - UI は MUI のコンポーネントで作り、地図ページと同じテーマを使う
 
 ## P7 定期ジョブ
 
