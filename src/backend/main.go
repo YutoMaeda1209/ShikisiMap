@@ -7,16 +7,13 @@ import (
 	"os"
 	"strings"
 
-	"github.com/gin-contrib/cors"
-	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/stdlib"
+	_ "github.com/joho/godotenv/autoload"
 	"github.com/pressly/goose/v3"
 
 	"github.com/YutoMaeda1209/ShikisiMap/src/backend/migrations"
-
-	// Not used yet; keeps the dependency until Google login is implemented.
-	_ "golang.org/x/oauth2/google"
+	"github.com/YutoMaeda1209/ShikisiMap/src/backend/seed"
 )
 
 func main() {
@@ -32,22 +29,23 @@ func main() {
 		log.Fatal(err)
 	}
 
-	r := gin.Default()
-	r.Use(cors.New(cors.Config{
-		AllowOrigins: allowOrigins(),
-		AllowMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE"},
-		AllowHeaders: []string{"Content-Type"},
-	}))
-	r.GET("/healthz", func(c *gin.Context) {
-		if err := pool.Ping(c.Request.Context()); err != nil {
-			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "db unavailable"})
-			return
+	if len(os.Args) > 1 {
+		if os.Args[1] != "seed" {
+			log.Fatalf("unknown command %q", os.Args[1])
 		}
-		c.JSON(http.StatusOK, gin.H{"status": "ok"})
-	})
-	if err := r.Run(":8080"); err != nil {
-		log.Fatal(err)
+		n, err := seed.Run(ctx, pool)
+		if err != nil {
+			log.Fatal(err)
+		}
+		log.Printf("registered %d spots", n)
+		return
 	}
+
+	s := newServer(pool,
+		strings.TrimSuffix(envOr("PUBLIC_ORIGIN", "http://localhost:5173"), "/"),
+		os.Getenv("GOOGLE_OAUTH_CLIENT_ID"),
+		os.Getenv("GOOGLE_OAUTH_CLIENT_SECRET"))
+	log.Fatal(http.ListenAndServe(envOr("LISTEN_ADDR", ":8080"), s.handler()))
 }
 
 func migrate(pool *pgxpool.Pool) error {
@@ -61,9 +59,9 @@ func migrate(pool *pgxpool.Pool) error {
 	return goose.Up(db, ".")
 }
 
-func allowOrigins() []string {
-	if v := os.Getenv("CORS_ALLOW_ORIGINS"); v != "" {
-		return strings.Split(v, ",")
+func envOr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
 	}
-	return []string{"http://localhost:5173"}
+	return fallback
 }
