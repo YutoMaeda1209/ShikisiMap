@@ -6,7 +6,7 @@ import markerShadow from "leaflet/dist/images/marker-shadow.png";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useState } from "react";
 import { CircleMarker, MapContainer, Marker, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
-import type { Spot } from "./api";
+import type { Spot } from "../api";
 import MarkerCluster from "./MarkerCluster";
 
 function createIcon(scale: number, className: string) {

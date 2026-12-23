@@ -12,7 +12,7 @@ import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
 import { List, useListRef, type RowComponentProps } from "react-window";
-import type { Spot } from "./api";
+import type { Spot } from "../api";
 import type { SpotFilter } from "./filter";
 
 type RowProps = {

@@ -1,34 +1,20 @@
 import FormatListBulletedIcon from "@mui/icons-material/FormatListBulleted";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
 import Drawer from "@mui/material/Drawer";
 import Fab from "@mui/material/Fab";
-import Link from "@mui/material/Link";
 import Snackbar from "@mui/material/Snackbar";
-import Stack from "@mui/material/Stack";
 import type { Theme } from "@mui/material/styles";
-import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useEffect, useState } from "react";
-import {
-  fetchMe,
-  fetchProfile,
-  fetchSpots,
-  loginUrl,
-  logout,
-  setVisited,
-  updateMe,
-  type Me,
-  type Profile,
-  type Spot,
-} from "./api";
-import logo from "./assets/img/logo.webp";
-import { filterSpots, type SpotFilter } from "./filter";
-import ShareDialog from "./ShareDialog";
-import SpotCard from "./SpotCard";
-import SpotList from "./SpotList";
-import SpotMap from "./SpotMap";
+import ShareDialog from "./account/ShareDialog";
+import useAccount from "./account/useAccount";
+import SpotMap from "./map/SpotMap";
+import Sidebar from "./Sidebar";
+import { filterSpots, type SpotFilter } from "./spots/filter";
+import SpotCard from "./spots/SpotCard";
+import SpotList from "./spots/SpotList";
+import useSpots from "./spots/useSpots";
 
 const sidebarWidth = 400;
 
@@ -38,35 +24,17 @@ const sharedUserId = initialParams.get("user");
 
 function App() {
   const isWide = useMediaQuery((theme: Theme) => theme.breakpoints.up("md"));
-  const [spots, setSpots] = useState<Spot[]>([]);
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [me, setMe] = useState<Me | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [selectedId, setSelectedId] = useState(initialParams.get("spotId"));
+  const [requestedId, setSelectedId] = useState(initialParams.get("spotId"));
   const [filter, setFilter] = useState<SpotFilter>({ query: "", visit: "all" });
   const [isListOpen, setIsListOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [error, setError] = useState<string | null>(
     initialParams.get("login") === "failed" ? "ログインできませんでした。" : null
   );
-
-  useEffect(() => {
-    fetchSpots()
-      .then(
-        (loaded) => {
-          setSpots(loaded);
-          // The link may be to a spot that no longer exists.
-          setSelectedId((id) => (loaded.some((spot) => spot.id === id) ? id : null));
-        },
-        () => setError("スポットを読み込めませんでした。")
-      )
-      .finally(() => setIsLoaded(true));
-    if (sharedUserId) {
-      fetchProfile(sharedUserId).then(setProfile, () => setError("この訪問記録は公開されていません。"));
-    } else {
-      fetchMe().then(setMe, () => setError("ログイン状態を確認できませんでした。"));
-    }
-  }, []);
+  const { spots, isLoaded } = useSpots(setError);
+  const { me, visits, changeVisited, saveSettings, logout } = useAccount(sharedUserId, setError);
+  // The link may be to a spot that no longer exists.
+  const selectedId = spots.length === 0 || spots.some((spot) => spot.id === requestedId) ? requestedId : null;
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -76,75 +44,23 @@ function App() {
     window.history.replaceState(null, "", url);
   }, [selectedId]);
 
-  const visits = sharedUserId ? profile : me;
   const visitedSpotIds = new Set(visits?.visitedSpotIds);
   const availableSpots = sharedUserId ? spots.filter((spot) => visitedSpotIds.has(spot.id)) : spots;
   const shownSpots = filterSpots(availableSpots, filter, visitedSpotIds);
   const selectedSpot = availableSpots.find((spot) => spot.id === selectedId) ?? null;
 
-  async function toggleVisited(spotId: string) {
-    const visited = !visitedSpotIds.has(spotId);
-    try {
-      await setVisited(spotId, visited);
-      setMe(
-        (prev) =>
-          prev && {
-            ...prev,
-            visitedSpotIds: visited
-              ? [...prev.visitedSpotIds, spotId]
-              : prev.visitedSpotIds.filter((id) => id !== spotId),
-          }
-      );
-    } catch {
-      setError("訪問記録を保存できませんでした。");
-    }
-  }
-
-  async function saveSettings(settings: Pick<Me, "displayName" | "profilePublic">) {
-    try {
-      setMe(await updateMe(settings));
-    } catch {
-      setError("設定を保存できませんでした。");
-    }
-  }
-
-  async function handleLogout() {
-    try {
-      await logout();
-      setMe(null);
-      setFilter((prev) => ({ ...prev, visit: "all" }));
-    } catch {
-      setError("ログアウトできませんでした。");
-    }
-  }
-
   const sidebar = (
-    <>
-      <Stack spacing={1} sx={{ p: 2, alignItems: "center" }}>
-        <Box component="img" src={logo} alt="ShikisiMap" sx={{ maxWidth: "100%", maxHeight: 72 }} />
-        <Typography variant="subtitle1" component="h1">
-          非公式 敷嶋てとら 聖地巡礼マップ
-        </Typography>
-        {visits ? (
-          <Typography variant="body2" color="text.secondary">
-            {visits.displayName}さん: {visitedSpotIds.size} / {spots.length} 件訪問済み
-          </Typography>
-        ) : null}
-        {sharedUserId ? (
-          <Button href="/">自分の地図を開く</Button>
-        ) : me ? (
-          <Stack direction="row" spacing={1}>
-            <Button variant="outlined" onClick={() => setIsShareOpen(true)}>
-              共有
-            </Button>
-            <Button onClick={handleLogout}>ログアウト</Button>
-          </Stack>
-        ) : (
-          <Button variant="contained" href={loginUrl}>
-            Googleでログイン
-          </Button>
-        )}
-      </Stack>
+    <Sidebar
+      visits={visits}
+      spotCount={spots.length}
+      isShared={sharedUserId !== null}
+      isLoggedIn={me !== null}
+      onShare={() => setIsShareOpen(true)}
+      onLogout={() => {
+        logout();
+        setFilter((prev) => ({ ...prev, visit: "all" }));
+      }}
+    >
       <SpotList
         spots={shownSpots}
         selectedId={selectedId}
@@ -157,10 +73,7 @@ function App() {
         onFilterChange={setFilter}
         showVisitFilter={me !== null}
       />
-      <Link href="/licenses.html" variant="caption" color="text.secondary" sx={{ p: 1, textAlign: "center" }}>
-        ライセンス
-      </Link>
-    </>
+    </Sidebar>
   );
 
   return (
@@ -210,7 +123,7 @@ function App() {
               key={selectedSpot.id}
               spot={selectedSpot}
               isVisited={visitedSpotIds.has(selectedSpot.id)}
-              onToggleVisited={me ? () => toggleVisited(selectedSpot.id) : undefined}
+              onToggleVisited={me ? () => changeVisited(selectedSpot.id, !visitedSpotIds.has(selectedSpot.id)) : undefined}
               onClose={() => setSelectedId(null)}
             />
           </Box>

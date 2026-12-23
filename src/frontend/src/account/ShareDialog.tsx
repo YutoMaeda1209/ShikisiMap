@@ -9,7 +9,7 @@ import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import { useState } from "react";
-import type { Me } from "./api";
+import type { Me } from "../api";
 
 type ShareDialogProps = {
   me: Me;

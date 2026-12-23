@@ -1,4 +1,4 @@
-import type { Spot } from "./api";
+import type { Spot } from "../api";
 
 export type SpotFilter = {
   query: string;

@@ -10,7 +10,7 @@ import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
 import LiteYouTubeEmbed from "react-lite-youtube-embed";
 import "react-lite-youtube-embed/dist/LiteYouTubeEmbed.css";
-import type { Spot } from "./api";
+import type { Spot } from "../api";
 
 type SpotCardProps = {
   spot: Spot;

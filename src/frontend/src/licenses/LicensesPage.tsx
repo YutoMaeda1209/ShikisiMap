@@ -8,7 +8,7 @@ import Container from "@mui/material/Container";
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
-import { fetchLicenses, type LibraryLicense } from "./api";
+import { fetchLicenses, type LibraryLicense } from "../api";
 
 function LicensesPage() {
   const [libraries, setLibraries] = useState<LibraryLicense[]>([]);
