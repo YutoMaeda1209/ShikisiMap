@@ -14,8 +14,11 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5"
 	"golang.org/x/oauth2"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"github.com/YutoMaeda1209/ShikisiMap/src/backend/models"
 )
 
 const (
@@ -66,10 +69,11 @@ func (s *server) loginCallback(c *gin.Context) {
 	}
 
 	token := rand.Text()
-	_, err = s.pool.Exec(c.Request.Context(),
-		`INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1, $2, $3)`,
-		userID, hashToken(token), time.Now().Add(sessionLifetime))
-	if err != nil {
+	if err := s.db.WithContext(c.Request.Context()).Create(&models.Session{
+		UserID:    userID,
+		TokenHash: hashToken(token),
+		ExpiresAt: time.Now().Add(sessionLifetime),
+	}).Error; err != nil {
 		s.loginFailed(c, err)
 		return
 	}
@@ -118,12 +122,12 @@ func (s *server) completeLogin(c *gin.Context) (string, error) {
 	}
 
 	// The display name is left alone afterwards, as the user may have edited it.
-	var userID string
-	err = s.pool.QueryRow(ctx, `
-		INSERT INTO users (google_sub, email, display_name) VALUES ($1, $2, $3)
-		ON CONFLICT (google_sub) DO UPDATE SET email = EXCLUDED.email
-		RETURNING id::text`, info.Sub, info.Email, initialDisplayName(info.Name)).Scan(&userID)
-	return userID, err
+	user := models.User{GoogleSub: info.Sub, Email: info.Email, DisplayName: initialDisplayName(info.Name)}
+	err = s.db.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "google_sub"}},
+		DoUpdates: clause.AssignmentColumns([]string{"email"}),
+	}).Create(&user).Error
+	return user.ID, err
 }
 
 // initialDisplayName fits the name of the Google account to the limits that
@@ -145,11 +149,11 @@ func (s *server) requireUser(c *gin.Context) {
 		abort(c, http.StatusUnauthorized, "login required")
 		return
 	}
-	var userID string
-	err = s.pool.QueryRow(c.Request.Context(),
-		`SELECT user_id::text FROM sessions WHERE token_hash = $1 AND expires_at > now()`,
-		hashToken(token)).Scan(&userID)
-	if errors.Is(err, pgx.ErrNoRows) {
+	var session models.Session
+	err = s.db.WithContext(c.Request.Context()).
+		Where("token_hash = ? AND expires_at > ?", hashToken(token), time.Now()).
+		Take(&session).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		abort(c, http.StatusUnauthorized, "login required")
 		return
 	}
@@ -157,14 +161,14 @@ func (s *server) requireUser(c *gin.Context) {
 		internalError(c, err)
 		return
 	}
-	c.Set(userIDKey, userID)
+	c.Set(userIDKey, session.UserID)
 }
 
 // logout also succeeds without a valid session, as the user is logged out then.
 func (s *server) logout(c *gin.Context) {
 	token, _ := c.Cookie(sessionCookie)
-	if _, err := s.pool.Exec(c.Request.Context(),
-		`DELETE FROM sessions WHERE token_hash = $1`, hashToken(token)); err != nil {
+	if err := s.db.WithContext(c.Request.Context()).
+		Where("token_hash = ?", hashToken(token)).Delete(&models.Session{}).Error; err != nil {
 		internalError(c, err)
 		return
 	}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"net/http"
 	"net/http/cookiejar"
@@ -13,57 +14,62 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/oauth2"
+	"gorm.io/gorm"
 
 	"github.com/YutoMaeda1209/ShikisiMap/src/backend/seed"
 )
 
-// newTestPool creates a database of its own, so that the tests never touch the
+// newTestDB creates a database of its own, so that the tests never touch the
 // data of the development database.
-func newTestPool(t *testing.T) *pgxpool.Pool {
+func newTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
-	ctx := context.Background()
 	databaseURL := os.Getenv("DATABASE_URL")
 	if databaseURL == "" {
 		t.Skip("DATABASE_URL is not set")
 	}
-	admin, err := pgx.Connect(ctx, databaseURL)
+	open := func(url string) *gorm.DB {
+		t.Helper()
+		db, err := openDB(url)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return db
+	}
+	closeDB := func(db *gorm.DB) {
+		if sqlDB, err := db.DB(); err == nil {
+			sqlDB.Close()
+		}
+	}
+
+	admin := open(databaseURL)
+	name := "test_" + strings.ToLower(rand.Text())
+	if err := admin.Exec("CREATE DATABASE " + name).Error; err != nil {
+		t.Fatal(err)
+	}
+	testURL, err := url.Parse(databaseURL)
 	if err != nil {
 		t.Fatal(err)
 	}
-	name := "test_" + strings.ToLower(oauth2.GenerateVerifier()[:12])
-	ident := pgx.Identifier{name}.Sanitize()
-	if _, err := admin.Exec(ctx, "CREATE DATABASE "+ident); err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := pgxpool.ParseConfig(databaseURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg.ConnConfig.Database = name
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testURL.Path = "/" + name
+	db := open(testURL.String())
 	t.Cleanup(func() {
-		pool.Close()
-		if _, err := admin.Exec(ctx, "DROP DATABASE "+ident); err != nil {
+		closeDB(db)
+		if err := admin.Exec("DROP DATABASE " + name).Error; err != nil {
 			t.Error(err)
 		}
-		admin.Close(ctx)
+		closeDB(admin)
 	})
-	if err := migrate(pool); err != nil {
+	if err := migrate(db); err != nil {
 		t.Fatal(err)
 	}
-	return pool
+	return db
 }
 
 func TestAPI(t *testing.T) {
-	pool := newTestPool(t)
+	db := newTestDB(t)
 	for range 2 { // Seeding again must not duplicate anything.
-		if _, err := seed.Run(context.Background(), pool); err != nil {
+		if _, err := seed.Run(context.Background(), db); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -87,7 +93,7 @@ func TestAPI(t *testing.T) {
 	var h http.Handler
 	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { h.ServeHTTP(w, r) }))
 	defer site.Close()
-	s := newServer(pool, site.URL, "id", "secret")
+	s := newServer(db, site.URL, "id", "secret")
 	s.oauth.Endpoint = oauth2.Endpoint{AuthURL: google.URL + "/auth", TokenURL: google.URL + "/token"}
 	s.userInfoURL = google.URL + "/userinfo"
 	h = s.handler()
@@ -166,6 +172,15 @@ func TestAPI(t *testing.T) {
 	if len(profile) != 2 || profile["displayName"] != "Bob" || len(ids) != 1 || ids[0] != spots[0].ID {
 		t.Fatalf("unexpected profile %v", profile)
 	}
+
+	do("GET", "/api/auth/google/callback?code=c&state="+startLogin(), "", 302, nil)
+	var again me
+	do("GET", "/api/me", "", 200, &again)
+	if again.ID != user.ID || again.DisplayName != "Bob" {
+		t.Fatalf("the second login gave %+v", again)
+	}
+	do("PATCH", "/api/me", `{"displayName":"Bob","profilePublic":false}`, 200, nil)
+	do("GET", "/api/users/"+user.ID, "", 404, nil)
 
 	req, _ := http.NewRequest("DELETE", site.URL+"/api/session", nil)
 	req.Header.Set("Origin", "https://evil.example")

@@ -7,8 +7,10 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"github.com/YutoMaeda1209/ShikisiMap/src/backend/models"
 )
 
 //go:embed spots.json
@@ -33,32 +35,43 @@ type featureCollection struct {
 // Run makes the spots in the database match spots.json and returns how many
 // there are. Spots that are not in the file are left alone, because visits may
 // refer to them.
-func Run(ctx context.Context, pool *pgxpool.Pool) (int, error) {
+func Run(ctx context.Context, db *gorm.DB) (int, error) {
 	var data featureCollection
 	if err := json.Unmarshal(spotsJSON, &data); err != nil {
 		return 0, fmt.Errorf("parse spots.json: %w", err)
 	}
 
-	batch := &pgx.Batch{}
+	var (
+		ids         []string
+		spots       []models.Spot
+		appearances []models.Appearance
+	)
 	for _, f := range data.Features {
 		p := f.Properties
-		batch.Queue(`
-			INSERT INTO spots (id, name, address, location, is_closed)
-			VALUES ($1, $2, $3, ST_SetSRID(ST_MakePoint($4, $5), 4326)::geography, $6)
-			ON CONFLICT (id) DO UPDATE SET
-				name = EXCLUDED.name,
-				address = EXCLUDED.address,
-				location = EXCLUDED.location,
-				is_closed = EXCLUDED.is_closed`,
-			f.ID, p.Name, p.Address, f.Geometry.Coordinates[0], f.Geometry.Coordinates[1], p.IsClosed)
+		ids = append(ids, f.ID)
+		spots = append(spots, models.Spot{
+			ID:       f.ID,
+			Name:     p.Name,
+			Address:  p.Address,
+			Location: models.Point{Lng: f.Geometry.Coordinates[0], Lat: f.Geometry.Coordinates[1]},
+			IsClosed: p.IsClosed,
+		})
+		appearances = append(appearances, models.Appearance{SpotID: f.ID, YouTubeID: p.YouTubeID, Timestamp: p.Timestamp})
+	}
+
+	err := db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Clauses(clause.OnConflict{
+			Columns:   []clause.Column{{Name: "id"}},
+			DoUpdates: clause.AssignmentColumns([]string{"name", "address", "location", "is_closed"}),
+		}).Create(&spots).Error; err != nil {
+			return err
+		}
 		// Replaced rather than merged, so that a corrected timestamp does not
 		// leave the old one behind.
-		batch.Queue(`DELETE FROM appearances WHERE spot_id = $1`, f.ID)
-		batch.Queue(`INSERT INTO appearances (spot_id, youtube_id, "timestamp") VALUES ($1, $2, $3)`,
-			f.ID, p.YouTubeID, p.Timestamp)
-	}
-	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		return tx.SendBatch(ctx, batch).Close()
+		if err := tx.Where("spot_id IN ?", ids).Delete(&models.Appearance{}).Error; err != nil {
+			return err
+		}
+		return tx.Create(&appearances).Error
 	})
-	return len(data.Features), err
+	return len(spots), err
 }

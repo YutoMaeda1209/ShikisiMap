@@ -6,22 +6,22 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/google/uuid"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/endpoints"
+	"gorm.io/gorm"
 )
 
 type server struct {
-	pool         *pgxpool.Pool
+	db           *gorm.DB
 	publicOrigin string
 	oauth        *oauth2.Config
 	userInfoURL  string
 }
 
-func newServer(pool *pgxpool.Pool, publicOrigin, clientID, clientSecret string) *server {
+func newServer(db *gorm.DB, publicOrigin, clientID, clientSecret string) *server {
 	return &server{
-		pool:         pool,
+		db:           db,
 		publicOrigin: publicOrigin,
 		oauth: &oauth2.Config{
 			ClientID:     clientID,
@@ -58,7 +58,7 @@ func (s *server) handler() http.Handler {
 }
 
 func (s *server) health(c *gin.Context) {
-	if err := s.pool.Ping(c.Request.Context()); err != nil {
+	if err := s.db.WithContext(c.Request.Context()).Exec("SELECT 1").Error; err != nil {
 		abort(c, http.StatusServiceUnavailable, "db unavailable")
 		return
 	}
@@ -76,10 +76,11 @@ func internalError(c *gin.Context, err error) {
 
 // uuidParam reads a UUID from the path. It answers 404 when it is malformed,
 // as nothing can exist under such an ID.
-func uuidParam(c *gin.Context, name string) (id pgtype.UUID, ok bool) {
-	if err := id.Scan(c.Param(name)); err != nil {
+func uuidParam(c *gin.Context, name string) (id string, ok bool) {
+	parsed, err := uuid.Parse(c.Param(name))
+	if err != nil {
 		abort(c, http.StatusNotFound, "not found")
-		return id, false
+		return "", false
 	}
-	return id, true
+	return parsed.String(), true
 }

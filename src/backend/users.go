@@ -4,19 +4,17 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
+	"gorm.io/gorm"
+
+	"github.com/YutoMaeda1209/ShikisiMap/src/backend/models"
 )
 
-const (
-	maxDisplayNameLength = 50
-
-	pgForeignKeyViolation = "23503"
-)
+const maxDisplayNameLength = 50
 
 type me struct {
 	ID             string   `json:"id"`
@@ -25,14 +23,24 @@ type me struct {
 	VisitedSpotIDs []string `json:"visitedSpotIds"`
 }
 
-func (s *server) findUser(ctx context.Context, id any) (me, error) {
-	var u me
-	err := s.pool.QueryRow(ctx, `
-		SELECT id::text, display_name, profile_public,
-			ARRAY(SELECT DISTINCT spot_id::text FROM visits WHERE user_id = users.id)
-		FROM users WHERE id = $1`, id,
-	).Scan(&u.ID, &u.DisplayName, &u.ProfilePublic, &u.VisitedSpotIDs)
-	return u, err
+func (s *server) findUser(ctx context.Context, id string) (me, error) {
+	var user models.User
+	if err := s.db.WithContext(ctx).Preload("Visits").Take(&user, "id = ?", id).Error; err != nil {
+		return me{}, err
+	}
+	// A spot can have been visited more than once.
+	spotIDs := []string{}
+	for _, visit := range user.Visits {
+		if !slices.Contains(spotIDs, visit.SpotID) {
+			spotIDs = append(spotIDs, visit.SpotID)
+		}
+	}
+	return me{
+		ID:             user.ID,
+		DisplayName:    user.DisplayName,
+		ProfilePublic:  user.ProfilePublic,
+		VisitedSpotIDs: spotIDs,
+	}, nil
 }
 
 func (s *server) getMe(c *gin.Context) {
@@ -58,9 +66,11 @@ func (s *server) updateMe(c *gin.Context) {
 		abort(c, http.StatusUnprocessableEntity, "displayName must have 1 to 50 characters")
 		return
 	}
-	if _, err := s.pool.Exec(c.Request.Context(),
-		`UPDATE users SET display_name = $2, profile_public = $3 WHERE id = $1`,
-		c.GetString(userIDKey), req.DisplayName, req.ProfilePublic); err != nil {
+	if err := s.db.WithContext(c.Request.Context()).
+		Model(&models.User{ID: c.GetString(userIDKey)}).
+		// Selected explicitly, as GORM skips false otherwise.
+		Select("DisplayName", "ProfilePublic").
+		Updates(models.User{DisplayName: req.DisplayName, ProfilePublic: req.ProfilePublic}).Error; err != nil {
 		internalError(c, err)
 		return
 	}
@@ -72,12 +82,9 @@ func (s *server) addVisit(c *gin.Context) {
 	if !ok {
 		return
 	}
-	_, err := s.pool.Exec(c.Request.Context(), `
-		INSERT INTO visits (user_id, spot_id)
-		SELECT $1::uuid, $2::uuid
-		WHERE NOT EXISTS (SELECT 1 FROM visits WHERE user_id = $1::uuid AND spot_id = $2::uuid)`,
-		c.GetString(userIDKey), spotID)
-	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == pgForeignKeyViolation {
+	visit := models.Visit{UserID: c.GetString(userIDKey), SpotID: spotID}
+	err := s.db.WithContext(c.Request.Context()).Where(&visit).FirstOrCreate(&visit).Error
+	if errors.Is(err, gorm.ErrForeignKeyViolated) {
 		abort(c, http.StatusNotFound, "not found")
 		return
 	}
@@ -93,8 +100,9 @@ func (s *server) removeVisit(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if _, err := s.pool.Exec(c.Request.Context(),
-		`DELETE FROM visits WHERE user_id = $1 AND spot_id = $2`, c.GetString(userIDKey), spotID); err != nil {
+	if err := s.db.WithContext(c.Request.Context()).
+		Where("user_id = ? AND spot_id = ?", c.GetString(userIDKey), spotID).
+		Delete(&models.Visit{}).Error; err != nil {
 		internalError(c, err)
 		return
 	}
@@ -109,7 +117,7 @@ func (s *server) getProfile(c *gin.Context) {
 		return
 	}
 	u, err := s.findUser(c.Request.Context(), id)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !u.ProfilePublic) {
+	if errors.Is(err, gorm.ErrRecordNotFound) || (err == nil && !u.ProfilePublic) {
 		abort(c, http.StatusNotFound, "not found")
 		return
 	}

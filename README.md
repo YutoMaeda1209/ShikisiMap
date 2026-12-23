@@ -24,7 +24,7 @@ Vtuberの[敷嶋てとら](https://www.youtube.com/@ch.1676)さんが投稿し�
 ### バックエンド
 
 - フレームワーク: Gin
-- データベース: PostgreSQL, PostGIS
+- データベース: PostgreSQL, PostGIS, GORM
 - 認証基盤: x/oauth2
 
 ## クイックスタート

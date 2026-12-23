@@ -4,7 +4,9 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5"
+	"gorm.io/gorm"
+
+	"github.com/YutoMaeda1209/ShikisiMap/src/backend/models"
 )
 
 type appearance struct {
@@ -23,22 +25,30 @@ type spot struct {
 }
 
 func (s *server) listSpots(c *gin.Context) {
-	rows, err := s.pool.Query(c.Request.Context(), `
-		SELECT s.id::text, s.name, s.address,
-			ST_Y(s.location::geometry), ST_X(s.location::geometry), s.is_closed,
-			COALESCE(jsonb_agg(jsonb_build_object('youtubeId', a.youtube_id, 'timestamp', a."timestamp")
-				ORDER BY a.created_at, a.id) FILTER (WHERE a.id IS NOT NULL), '[]')
-		FROM spots s LEFT JOIN appearances a ON a.spot_id = s.id
-		GROUP BY s.id
-		ORDER BY s.name, s.id`)
+	var rows []models.Spot
+	err := s.db.WithContext(c.Request.Context()).
+		Preload("Appearances", func(db *gorm.DB) *gorm.DB { return db.Order("created_at, id") }).
+		Order("name, id").
+		Find(&rows).Error
 	if err != nil {
 		internalError(c, err)
 		return
 	}
-	spots, err := pgx.CollectRows(rows, pgx.RowToStructByPos[spot])
-	if err != nil {
-		internalError(c, err)
-		return
+	spots := make([]spot, 0, len(rows))
+	for _, row := range rows {
+		appearances := make([]appearance, 0, len(row.Appearances))
+		for _, a := range row.Appearances {
+			appearances = append(appearances, appearance{YouTubeID: a.YouTubeID, Timestamp: a.Timestamp})
+		}
+		spots = append(spots, spot{
+			ID:          row.ID,
+			Name:        row.Name,
+			Address:     row.Address,
+			Lat:         row.Location.Lat,
+			Lng:         row.Location.Lng,
+			IsClosed:    row.IsClosed,
+			Appearances: appearances,
+		})
 	}
 	c.JSON(http.StatusOK, spots)
 }
