@@ -7,6 +7,7 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useState } from "react";
 import { CircleMarker, MapContainer, Marker, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import type { Spot } from "./api";
+import MarkerCluster from "./MarkerCluster";
 
 function createIcon(scale: number, className: string) {
   const size = (width: number, height: number): [number, number] => [width * scale, height * scale];
@@ -71,6 +72,28 @@ function PanToSelected({ spot, offsetY }: { spot: Spot | null; offsetY: number }
   return null;
 }
 
+type SpotMarkerProps = {
+  spot: Spot;
+  isVisited: boolean;
+  isSelected?: boolean;
+  onSelect: (spotId: string) => void;
+};
+
+function SpotMarker({ spot, isVisited, isSelected = false, onSelect }: SpotMarkerProps) {
+  const state = isVisited ? "visited" : "unvisited";
+  return (
+    <Marker
+      position={[spot.lat, spot.lng]}
+      icon={icons[isSelected ? (`${state}Selected` as const) : state]}
+      zIndexOffset={isSelected ? 1000 : 0}
+      alt={spot.name}
+      eventHandlers={{ click: () => onSelect(spot.id) }}
+    >
+      <Tooltip>{spot.name}</Tooltip>
+    </Marker>
+  );
+}
+
 function ClickHandler({ onClick }: { onClick: () => void }) {
   useMapEvents({ click: onClick });
   return null;
@@ -89,7 +112,22 @@ type SpotMapProps = {
 function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffsetY, followLocation }: SpotMapProps) {
   return (
     <>
-      <GlobalStyles styles={{ ".marker-visited": { filter: "hue-rotate(260deg)" } }} />
+      <GlobalStyles
+        styles={(theme) => ({
+          ".marker-visited": { filter: "hue-rotate(260deg)" },
+          ".marker-cluster": {
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: "50%",
+            border: "2px solid #ffffff",
+            boxShadow: theme.shadows[3],
+            backgroundColor: theme.palette.primary.main,
+            color: theme.palette.primary.contrastText,
+            font: `bold 14px ${theme.typography.fontFamily}`,
+          },
+        })}
+      />
       <MapContainer
         center={[35.676423, 139.650027]}
         zoom={14}
@@ -101,22 +139,23 @@ function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffset
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           maxZoom={19}
         />
-        {spots.map((spot) => {
-          const isSelected = spot.id === selectedSpot?.id;
-          const state = visitedSpotIds.has(spot.id) ? "visited" : "unvisited";
-          return (
-            <Marker
-              key={spot.id}
-              position={[spot.lat, spot.lng]}
-              icon={icons[isSelected ? (`${state}Selected` as const) : state]}
-              zIndexOffset={isSelected ? 1000 : 0}
-              alt={spot.name}
-              eventHandlers={{ click: () => onSelect(spot.id) }}
-            >
-              <Tooltip>{spot.name}</Tooltip>
-            </Marker>
-          );
-        })}
+        <MarkerCluster>
+          {spots
+            .filter((spot) => spot !== selectedSpot)
+            .map((spot) => (
+              <SpotMarker key={spot.id} spot={spot} isVisited={visitedSpotIds.has(spot.id)} onSelect={onSelect} />
+            ))}
+        </MarkerCluster>
+        {/* Outside the clusters, so that the selected spot always stays visible. */}
+        {selectedSpot && spots.includes(selectedSpot) ? (
+          <SpotMarker
+            key={selectedSpot.id}
+            spot={selectedSpot}
+            isVisited={visitedSpotIds.has(selectedSpot.id)}
+            isSelected
+            onSelect={onSelect}
+          />
+        ) : null}
         <CurrentLocation follow={followLocation} />
         <PanToSelected spot={selectedSpot} offsetY={selectedOffsetY} />
         <ClickHandler onClick={() => onSelect(null)} />
