@@ -72,6 +72,17 @@ function PanToSelected({ spot, offsetY }: { spot: Spot | null; offsetY: number }
   return null;
 }
 
+function FitToSpots({ spots }: { spots: Spot[] }) {
+  const map = useMap();
+  const [isDone, setIsDone] = useState(false);
+  useEffect(() => {
+    if (isDone || spots.length === 0) return;
+    map.fitBounds(L.latLngBounds(spots.map(({ lat, lng }) => [lat, lng])), { padding: [48, 48], maxZoom: 14 });
+    map.once("moveend", () => setIsDone(true));
+  }, [map, spots, isDone]);
+  return null;
+}
+
 type SpotMarkerProps = {
   spot: Spot;
   isVisited: boolean;
@@ -107,9 +118,11 @@ type SpotMapProps = {
   /** How far above the centre the selected spot is shown, in pixels. */
   selectedOffsetY: number;
   followLocation: boolean;
+  /** Start with all the spots in view. */
+  fitToSpots: boolean;
 };
 
-function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffsetY, followLocation }: SpotMapProps) {
+function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffsetY, followLocation, fitToSpots }: SpotMapProps) {
   return (
     <>
       <GlobalStyles
@@ -156,6 +169,7 @@ function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffset
             onSelect={onSelect}
           />
         ) : null}
+        {fitToSpots ? <FitToSpots spots={spots} /> : null}
         <CurrentLocation follow={followLocation} />
         <PanToSelected spot={selectedSpot} offsetY={selectedOffsetY} />
         <ClickHandler onClick={() => onSelect(null)} />

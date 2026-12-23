@@ -67,8 +67,9 @@ function App() {
 
   const visits = sharedUserId ? profile : me;
   const visitedSpotIds = new Set(visits?.visitedSpotIds);
-  const shownSpots = filterSpots(spots, filter, visitedSpotIds);
-  const selectedSpot = spots.find((spot) => spot.id === selectedId) ?? null;
+  const availableSpots = sharedUserId ? spots.filter((spot) => visitedSpotIds.has(spot.id)) : spots;
+  const shownSpots = filterSpots(availableSpots, filter, visitedSpotIds);
+  const selectedSpot = availableSpots.find((spot) => spot.id === selectedId) ?? null;
 
   async function toggleVisited(spotId: string) {
     const visited = !visitedSpotIds.has(spotId);
@@ -143,7 +144,7 @@ function App() {
         }}
         filter={filter}
         onFilterChange={setFilter}
-        showVisitFilter={visits !== null}
+        showVisitFilter={me !== null}
       />
     </>
   );
@@ -174,7 +175,8 @@ function App() {
           visitedSpotIds={visitedSpotIds}
           onSelect={setSelectedId}
           selectedOffsetY={isWide ? 0 : 160}
-          followLocation={selectedId === null}
+          followLocation={selectedId === null && !sharedUserId}
+          fitToSpots={sharedUserId !== null && !initialParams.has("spotId")}
         />
         {/* Leaflet's controls are at z-index 1000. */}
         {selectedSpot ? (
