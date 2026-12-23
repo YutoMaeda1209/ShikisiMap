@@ -10,6 +10,9 @@ export default defineConfig({
     })],
     build: {
         assetsInlineLimit: 0,
+        license: {
+            fileName: 'licenses.json'
+        },
         rollupOptions: {
             input: ['index.html', 'licenses.html']
         }

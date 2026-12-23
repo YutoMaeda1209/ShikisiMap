@@ -26,12 +26,6 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: "22"
-      # Go is needed to collect the licenses of the backend's libraries.
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: src/backend/go.mod
-          cache-dependency-path: src/backend/go.sum
       - name: Install Dependencies
         working-directory: src/frontend
         run: npm ci

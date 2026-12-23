@@ -28,9 +28,9 @@ function LicensesPage() {
         このサイトで使用しているライブラリの一覧です。
       </Typography>
       {hasError ? <Alert severity="error">一覧を読み込めませんでした。</Alert> : null}
-      {libraries.map(({ name, version, license, url, text }) => (
+      {libraries.map(({ name, version, identifier, text }) => (
         <Accordion
-          key={`${name}@${version}-${license}`}
+          key={`${name}@${version}`}
           variant="outlined"
           disableGutters
           slotProps={{ transition: { unmountOnExit: true } }}
@@ -40,12 +40,17 @@ function LicensesPage() {
               {name} {version}
             </Typography>
             <Typography color="text.secondary" sx={{ mx: 1 }}>
-              {license}
+              {identifier}
             </Typography>
           </AccordionSummary>
           <AccordionDetails>
-            <Link href={url} target="_blank" rel="noopener noreferrer" variant="body2" sx={{ overflowWrap: "anywhere" }}>
-              {url}
+            <Link
+              href={`https://www.npmjs.com/package/${name}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="body2"
+            >
+              npmで見る
             </Link>
             {text ? (
               <Typography variant="body2" sx={{ mt: 1, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
