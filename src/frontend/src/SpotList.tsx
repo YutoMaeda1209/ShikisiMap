@@ -10,7 +10,7 @@ import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { List, useListRef, type RowComponentProps } from "react-window";
 import type { Spot } from "./api";
 import type { SpotFilter } from "./filter";
@@ -52,11 +52,14 @@ type SpotListProps = RowProps & {
 function SpotList({ filter, onFilterChange, showVisitFilter, ...rowProps }: SpotListProps) {
   const { spots, selectedId } = rowProps;
   const listRef = useListRef(null);
+  // The list cannot scroll before it has been measured.
+  const [isMeasured, setIsMeasured] = useState(false);
 
   useEffect(() => {
+    if (!isMeasured) return;
     const index = spots.findIndex((spot) => spot.id === selectedId);
     if (index !== -1) listRef.current?.scrollToRow({ index, align: "smart" });
-  }, [listRef, spots, selectedId]);
+  }, [listRef, spots, selectedId, isMeasured]);
 
   return (
     <Stack sx={{ flex: 1, minHeight: 0 }}>
@@ -102,6 +105,7 @@ function SpotList({ filter, onFilterChange, showVisitFilter, ...rowProps }: Spot
           rowCount={spots.length}
           rowHeight={72}
           rowProps={rowProps}
+          onResize={() => setIsMeasured(true)}
           style={{ flex: 1, minHeight: 0 }}
         />
       ) : (
