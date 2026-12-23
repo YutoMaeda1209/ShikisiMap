@@ -180,4 +180,5 @@ func TestAPI(t *testing.T) {
 
 	do("DELETE", "/api/session", "", 204, nil)
 	do("GET", "/api/me", "", 401, nil)
+	do("DELETE", "/api/session", "", 204, nil)
 }

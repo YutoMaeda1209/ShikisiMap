@@ -147,6 +147,7 @@ func (s *server) requireUser(c *gin.Context) {
 	c.Set(userIDKey, userID)
 }
 
+// logout also succeeds without a valid session, as the user is logged out then.
 func (s *server) logout(c *gin.Context) {
 	token, _ := c.Cookie(sessionCookie)
 	if _, err := s.pool.Exec(c.Request.Context(),

@@ -46,9 +46,9 @@ func (s *server) handler() http.Handler {
 	api.GET("/users/:id", s.getProfile)
 	api.GET("/auth/google/login", s.login)
 	api.GET("/auth/google/callback", s.loginCallback)
+	api.DELETE("/session", s.logout)
 
 	private := api.Group("", s.requireUser)
-	private.DELETE("/session", s.logout)
 	private.GET("/me", s.getMe)
 	private.PATCH("/me", s.updateMe)
 	private.PUT("/me/visits/:spotId", s.addVisit)
