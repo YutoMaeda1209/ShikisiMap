@@ -1,166 +1,116 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import LiteYouTubeEmbed from "react-lite-youtube-embed";
-import "react-lite-youtube-embed/dist/LiteYouTubeEmbed.css";
-import { List, useListRef } from "react-window";
-import { useLocationSelection } from "./locationSelectionContext";
-import { useMapData } from "./mapDataContext";
-import SpotItem from "./SpotItem";
-import "./SpotList.css";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import SearchIcon from "@mui/icons-material/Search";
+import Box from "@mui/material/Box";
+import Chip from "@mui/material/Chip";
+import InputAdornment from "@mui/material/InputAdornment";
+import ListItemButton from "@mui/material/ListItemButton";
+import ListItemText from "@mui/material/ListItemText";
+import Stack from "@mui/material/Stack";
+import TextField from "@mui/material/TextField";
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import Typography from "@mui/material/Typography";
+import { useEffect } from "react";
+import { List, useListRef, type RowComponentProps } from "react-window";
+import type { Spot } from "./api";
+import type { SpotFilter } from "./filter";
 
-export type SpotListProps = {
-  height: number;
-  isCollapsible: boolean;
-  isOpen: boolean;
-  disableInlineVideo: boolean;
-  inlineVideoResetKey: number;
-  onRequestOpen: () => void;
-  onRequestClose: () => void;
+type RowProps = {
+  spots: Spot[];
+  selectedId: string | null;
+  visitedSpotIds: Set<string>;
+  onSelect: (spotId: string) => void;
 };
 
-// Main SpotList component
-const SpotList: React.FC<SpotListProps> = (props) => {
-  const listRef = useListRef(null);
-  const { selectedId } = useLocationSelection();
-  const { listSpotData, idToIndex, filterData } = useMapData();
-  const scrollTimeoutRef = useRef<number | null>(null);
-  const measureRef = useRef<HTMLDivElement | null>(null);
-  const listPanelRef = useRef<HTMLDivElement | null>(null);
-  const [measuredHeight, setMeasuredHeight] = useState<number | null>(null);
-  const searchBoxRef = useRef<HTMLDivElement | null>(null);
-  const clearScrollTimeout = useCallback(() => {
-    if (scrollTimeoutRef.current !== null) {
-      window.clearTimeout(scrollTimeoutRef.current);
-      scrollTimeoutRef.current = null;
-    }
-  }, []);
+function SpotRow({ index, style, ariaAttributes, spots, selectedId, visitedSpotIds, onSelect }: RowComponentProps<RowProps>) {
+  const spot = spots[index];
+  return (
+    <Box style={style} {...ariaAttributes}>
+      <ListItemButton
+        selected={spot.id === selectedId}
+        onClick={() => onSelect(spot.id)}
+        sx={{ height: "100%", gap: 1 }}
+      >
+        <ListItemText
+          primary={spot.name}
+          secondary={spot.address}
+          slotProps={{ primary: { noWrap: true }, secondary: { noWrap: true } }}
+        />
+        {spot.isClosed ? <Chip label="閉業" size="small" /> : null}
+        {visitedSpotIds.has(spot.id) ? <CheckCircleIcon color="success" titleAccess="訪問済み" /> : null}
+      </ListItemButton>
+    </Box>
+  );
+}
 
-  const scrollToSelected = useCallback(() => {
-    if (selectedId === null || !listRef.current) return;
-    listRef.current.scrollToRow({
-      align: "center",
-      behavior: "smooth",
-      index: idToIndex(selectedId, listSpotData),
-    });
-  }, [listRef, selectedId, idToIndex, listSpotData]);
+type SpotListProps = RowProps & {
+  filter: SpotFilter;
+  onFilterChange: (filter: SpotFilter) => void;
+  showVisitFilter: boolean;
+};
+
+function SpotList({ filter, onFilterChange, showVisitFilter, ...rowProps }: SpotListProps) {
+  const { spots, selectedId } = rowProps;
+  const listRef = useListRef(null);
 
   useEffect(() => {
-    if (!props.isOpen) return;
-    clearScrollTimeout();
-    const t = window.setTimeout(() => {
-      requestAnimationFrame(() => {
-        scrollToSelected();
-      });
-    }, 200);
-    scrollTimeoutRef.current = t;
-    return () => {
-      window.clearTimeout(t);
-      scrollTimeoutRef.current = null;
-    };
-  }, [props.isOpen, selectedId, scrollToSelected, clearScrollTimeout]);
-
-  const features = listSpotData.features;
-
-  useLayoutEffect(() => {
-    const node = measureRef.current;
-    const searchBoxNode = searchBoxRef.current;
-    if (!node || !searchBoxNode) return;
-    const update = () => {
-      const next = Math.ceil(node.scrollHeight);
-      setMeasuredHeight((prev) => (prev === next ? prev : next));
-      if (!listPanelRef.current) return;
-      listPanelRef.current.style.maxHeight = `calc(100% - ${searchBoxNode.scrollHeight}px)`;
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(node);
-    ro.observe(searchBoxNode);
-    window.addEventListener("resize", update);
-    window.addEventListener("orientationchange", update);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", update);
-      window.removeEventListener("orientationchange", update);
-    };
-  }, [features.length, props.isOpen]);
-
-  const rowHeight = (measuredHeight ?? 240) + 8;
+    const index = spots.findIndex((spot) => spot.id === selectedId);
+    if (index !== -1) listRef.current?.scrollToRow({ index, align: "smart" });
+  }, [listRef, spots, selectedId]);
 
   return (
-    <div
-      id="spotListComponent"
-      style={{ height: props.isOpen ? props.height : "auto" }}
-    >
-      <div id="spotListSearch" ref={searchBoxRef}>
-        <input
-          aria-label="検索"
+    <Stack sx={{ flex: 1, minHeight: 0 }}>
+      <Stack spacing={1} sx={{ px: 2, pb: 1 }}>
+        <TextField
+          size="small"
+          fullWidth
           placeholder="検索 (名前・住所)"
-          onChange={(e) => filterData(e.target.value)}
-          onFocus={props.onRequestOpen}
-          onClick={props.onRequestOpen}
-        />
-      </div>
-      {features[0] ? (
-        <div
-          className={`spotItem${features[0].properties.isClosed ? " closed" : ""}`}
-          style={{
-            position: "absolute",
-            visibility: "hidden",
-            pointerEvents: "none",
-            width: "100%",
-            left: 0,
-            top: 0,
+          value={filter.query}
+          onChange={(event) => onFilterChange({ ...filter, query: event.target.value })}
+          slotProps={{
+            htmlInput: { "aria-label": "検索" },
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon />
+                </InputAdornment>
+              ),
+            },
           }}
-        >
-          <div className="spotContent" ref={measureRef}>
-            <span className="spotTitle">
-              <span>{features[0].properties.name}</span>
-              {features[0].properties.isClosed ? (
-                <span className="closedBadge">閉業</span>
-              ) : null}
-            </span>
-            <LiteYouTubeEmbed
-              key={`preview-${props.inlineVideoResetKey}`}
-              id={features[0].properties.youtubeId}
-              title={features[0].properties.name}
-              lazyLoad={true}
-              params={`?start=${features[0].properties.timestamp}`}
-            />
-            <div className="address">{features[0].properties.address}</div>
-          </div>
-        </div>
-      ) : null}
-      <div
-        id="spotListPanel"
-        className={
-          props.isCollapsible ? (props.isOpen ? "open" : "closed") : "open"
-        }
-        style={{ height: props.isOpen ? props.height : 0 }}
-        ref={listPanelRef}
-      >
-        <List
-          id="spotList"
-          rowComponent={SpotItem}
-          rowCount={features.length}
-          rowHeight={rowHeight}
-          rowProps={{
-            features: features,
-            disableInlineVideo: props.disableInlineVideo,
-            inlineVideoResetKey: props.inlineVideoResetKey,
-          }}
-          listRef={listRef}
         />
-        {props.isCollapsible ? (
-          <button
-            id="spotListClose"
-            type="button"
-            onClick={props.onRequestClose}
+        {showVisitFilter ? (
+          <ToggleButtonGroup
+            size="small"
+            fullWidth
+            exclusive
+            value={filter.visit}
+            onChange={(_, visit: SpotFilter["visit"] | null) => {
+              if (visit) onFilterChange({ ...filter, visit });
+            }}
+            aria-label="訪問状態で絞り込み"
           >
-            閉じる
-          </button>
+            <ToggleButton value="all">すべて</ToggleButton>
+            <ToggleButton value="visited">訪問済み</ToggleButton>
+            <ToggleButton value="unvisited">未訪問</ToggleButton>
+          </ToggleButtonGroup>
         ) : null}
-      </div>
-    </div>
+      </Stack>
+      {spots.length > 0 ? (
+        <List
+          listRef={listRef}
+          rowComponent={SpotRow}
+          rowCount={spots.length}
+          rowHeight={72}
+          rowProps={rowProps}
+          style={{ flex: 1, minHeight: 0 }}
+        />
+      ) : (
+        <Typography variant="body2" color="text.secondary" sx={{ p: 2, textAlign: "center" }}>
+          該当するスポットがありません。
+        </Typography>
+      )}
+    </Stack>
   );
-};
+}
 
 export default SpotList;
