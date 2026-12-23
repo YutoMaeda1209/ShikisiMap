@@ -16,6 +16,12 @@ jobs:
           node-version: "22"
           cache: "npm"
           cache-dependency-path: src/frontend/package-lock.json
+      # Go is needed to collect the licenses of the backend's libraries.
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: src/backend/go.mod
+          cache-dependency-path: src/backend/go.sum
       - run: npm ci
       - run: npm run build
 

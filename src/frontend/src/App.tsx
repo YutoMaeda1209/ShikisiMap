@@ -4,6 +4,7 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Drawer from "@mui/material/Drawer";
 import Fab from "@mui/material/Fab";
+import Link from "@mui/material/Link";
 import Snackbar from "@mui/material/Snackbar";
 import Stack from "@mui/material/Stack";
 import type { Theme } from "@mui/material/styles";
@@ -146,6 +147,9 @@ function App() {
         onFilterChange={setFilter}
         showVisitFilter={me !== null}
       />
+      <Link href="/licenses.html" variant="caption" color="text.secondary" sx={{ p: 1, textAlign: "center" }}>
+        ライセンス
+      </Link>
     </>
   );
 

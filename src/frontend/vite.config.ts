@@ -9,7 +9,10 @@ export default defineConfig({
         }
     })],
     build: {
-        assetsInlineLimit: 0
+        assetsInlineLimit: 0,
+        rollupOptions: {
+            input: ['index.html', 'licenses.html']
+        }
     },
     server: {
         host: true,
