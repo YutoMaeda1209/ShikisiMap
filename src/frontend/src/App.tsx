@@ -39,6 +39,7 @@ const sharedUserId = initialParams.get("user");
 function App() {
   const isWide = useMediaQuery((theme: Theme) => theme.breakpoints.up("md"));
   const [spots, setSpots] = useState<Spot[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [selectedId, setSelectedId] = useState(initialParams.get("spotId"));
@@ -50,7 +51,16 @@ function App() {
   );
 
   useEffect(() => {
-    fetchSpots().then(setSpots, () => setError("スポットを読み込めませんでした。"));
+    fetchSpots()
+      .then(
+        (loaded) => {
+          setSpots(loaded);
+          // The link may be to a spot that no longer exists.
+          setSelectedId((id) => (loaded.some((spot) => spot.id === id) ? id : null));
+        },
+        () => setError("スポットを読み込めませんでした。")
+      )
+      .finally(() => setIsLoaded(true));
     if (sharedUserId) {
       fetchProfile(sharedUserId).then(setProfile, () => setError("この訪問記録は公開されていません。"));
     } else {
@@ -179,6 +189,7 @@ function App() {
           visitedSpotIds={visitedSpotIds}
           onSelect={setSelectedId}
           selectedOffsetY={isWide ? 0 : 160}
+          showLocation={isLoaded}
           followLocation={selectedId === null && !sharedUserId}
           fitToSpots={sharedUserId !== null && !initialParams.has("spotId")}
         />

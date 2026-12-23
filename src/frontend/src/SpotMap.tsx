@@ -117,12 +117,14 @@ type SpotMapProps = {
   onSelect: (spotId: string | null) => void;
   /** How far above the centre the selected spot is shown, in pixels. */
   selectedOffsetY: number;
+  /** Off until it is known whether a spot is selected, which decides followLocation. */
+  showLocation: boolean;
   followLocation: boolean;
   /** Start with all the spots in view. */
   fitToSpots: boolean;
 };
 
-function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffsetY, followLocation, fitToSpots }: SpotMapProps) {
+function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffsetY, showLocation, followLocation, fitToSpots }: SpotMapProps) {
   return (
     <>
       <GlobalStyles
@@ -170,7 +172,7 @@ function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffset
           />
         ) : null}
         {fitToSpots ? <FitToSpots spots={spots} /> : null}
-        <CurrentLocation follow={followLocation} />
+        {showLocation ? <CurrentLocation follow={followLocation} /> : null}
         <PanToSelected spot={selectedSpot} offsetY={selectedOffsetY} />
         <ClickHandler onClick={() => onSelect(null)} />
       </MapContainer>
