@@ -182,3 +182,15 @@ func TestAPI(t *testing.T) {
 	do("GET", "/api/me", "", 401, nil)
 	do("DELETE", "/api/session", "", 204, nil)
 }
+
+func TestInitialDisplayName(t *testing.T) {
+	for name, want := range map[string]string{
+		" Alice ":               "Alice",
+		"  ":                    "ユーザー",
+		strings.Repeat("あ", 51): strings.Repeat("あ", 50),
+	} {
+		if got := initialDisplayName(name); got != want {
+			t.Errorf("initialDisplayName(%q) = %q, want %q", name, got, want)
+		}
+	}
+}

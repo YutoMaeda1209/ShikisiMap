@@ -122,8 +122,21 @@ func (s *server) completeLogin(c *gin.Context) (string, error) {
 	err = s.pool.QueryRow(ctx, `
 		INSERT INTO users (google_sub, email, display_name) VALUES ($1, $2, $3)
 		ON CONFLICT (google_sub) DO UPDATE SET email = EXCLUDED.email
-		RETURNING id::text`, info.Sub, info.Email, info.Name).Scan(&userID)
+		RETURNING id::text`, info.Sub, info.Email, initialDisplayName(info.Name)).Scan(&userID)
 	return userID, err
+}
+
+// initialDisplayName fits the name of the Google account to the limits that
+// updateMe enforces.
+func initialDisplayName(name string) string {
+	name = strings.TrimSpace(name)
+	if runes := []rune(name); len(runes) > maxDisplayNameLength {
+		name = strings.TrimSpace(string(runes[:maxDisplayNameLength]))
+	}
+	if name == "" {
+		return "ユーザー"
+	}
+	return name
 }
 
 func (s *server) requireUser(c *gin.Context) {
