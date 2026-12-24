@@ -5,11 +5,13 @@ import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
-import { loginUrl, type Profile } from "./api";
+import { loginUrl } from "./api";
 import logo from "./assets/img/logo.webp";
 
 type SidebarProps = {
-  visits: Profile | null;
+  /** Null when no visits are shown. */
+  displayName: string | null;
+  visitedCount: number;
   spotCount: number;
   isShared: boolean;
   isLoggedIn: boolean;
@@ -21,7 +23,7 @@ type SidebarProps = {
   children: ReactNode;
 };
 
-function Sidebar({ visits, spotCount, isShared, isLoggedIn, onAddSpot, onShare, onLogout, children }: SidebarProps) {
+function Sidebar({ displayName, visitedCount, spotCount, isShared, isLoggedIn, onAddSpot, onShare, onLogout, children }: SidebarProps) {
   return (
     <>
       <Stack spacing={1} sx={{ p: 2, alignItems: "center" }}>
@@ -29,9 +31,9 @@ function Sidebar({ visits, spotCount, isShared, isLoggedIn, onAddSpot, onShare, 
         <Typography variant="subtitle1" component="h1">
           非公式 敷嶋てとら 聖地巡礼マップ
         </Typography>
-        {visits ? (
+        {displayName !== null ? (
           <Typography variant="body2" color="text.secondary">
-            {visits.displayName}さん: {visits.visitedSpotIds.length} / {spotCount} 件訪問済み
+            {displayName}さん: {visitedCount} / {spotCount} 件訪問済み
           </Typography>
         ) : null}
         {isShared ? (

@@ -50,6 +50,8 @@ function App() {
 
   const visitedSpotIds = new Set(visits?.visitedSpotIds);
   const availableSpots = sharedUserId ? spots.filter((spot) => visitedSpotIds.has(spot.id)) : spots;
+  // Closed spots do not count, as they can no longer be visited.
+  const openSpots = spots.filter((spot) => !spot.isClosed);
   // A link to a spot that is not there must not keep the map from showing the others.
   const hasLinkedSpot = availableSpots.some((spot) => spot.id === initialParams.get("spotId"));
   const shownSpots = filterSpots(availableSpots, filter, visitedSpotIds);
@@ -57,8 +59,9 @@ function App() {
 
   const sidebar = (
     <Sidebar
-      visits={visits}
-      spotCount={spots.length}
+      displayName={visits?.displayName ?? null}
+      visitedCount={openSpots.filter((spot) => visitedSpotIds.has(spot.id)).length}
+      spotCount={openSpots.length}
       isShared={sharedUserId !== null}
       isLoggedIn={me !== null}
       onAddSpot={me?.isAdmin ? () => setEditedSpot("new") : undefined}
