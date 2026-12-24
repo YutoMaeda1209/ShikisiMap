@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -17,6 +18,14 @@ import (
 )
 
 func main() {
+	// distrolessのイメージにはcurlやwgetがないので、ヘルスチェックも自身で行う。
+	if len(os.Args) == 3 && os.Args[1] == "healthcheck" {
+		if err := checkHealth(os.Args[2]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
 	db, err := openDB(os.Getenv("DATABASE_URL"))
 	if err != nil {
 		log.Fatal(err)
@@ -31,6 +40,18 @@ func main() {
 		os.Getenv("GOOGLE_OAUTH_CLIENT_ID"),
 		os.Getenv("GOOGLE_OAUTH_CLIENT_SECRET"))
 	log.Fatal(http.ListenAndServe(envOr("LISTEN_ADDR", ":8080"), s.handler()))
+}
+
+func checkHealth(url string) error {
+	resp, err := http.Get(url)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("unhealthy: %s", resp.Status)
+	}
+	return nil
 }
 
 func openDB(url string) (*gorm.DB, error) {

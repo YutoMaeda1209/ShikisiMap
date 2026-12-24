@@ -1,0 +1,76 @@
+# 本番環境の構成。開発には.devcontainerを使う。
+name: shikisimap
+
+services:
+  web:
+    image: shikisimap-web
+    build: src/frontend
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - "80:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  backend:
+    image: shikisimap-backend
+    build: src/backend
+    pull_policy: never
+    restart: unless-stopped
+    environment:
+      GIN_MODE: release
+      DATABASE_URL: postgres://shikisimap:${POSTGRES_PASSWORD:?}@db:5432/shikisimap?sslmode=disable
+      PUBLIC_ORIGIN: https://map.mendako.dev
+      ADMIN_GOOGLE_SUB: ${ADMIN_GOOGLE_SUB:?}
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:?}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:?}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, /backend, healthcheck, "http://127.0.0.1:8080/api/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  db:
+    image: postgis/postgis:18-3.7
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: shikisimap
+      POSTGRES_DB: shikisimap
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      # PostgreSQL 18以降のイメージは、/var/lib/postgresql以下のバージョン別ディレクトリにデータを保存する。
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # 初期化中の一時的なサーバーはTCPで待ち受けないので、-hを付けて区別する。
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, shikisimap, -d, shikisimap]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backup:
+    image: shikisimap-backup
+    build: src/backup
+    pull_policy: never
+    restart: unless-stopped
+    init: true
+    # resticはホスト名ごとに古いバックアップを整理するので、コンテナを作り直しても変わらないようにする。
+    hostname: shikisimap
+    environment:
+      PGHOST: db
+      PGUSER: shikisimap
+      PGDATABASE: shikisimap
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      RESTIC_REPOSITORY: ${BACKUP_REPOSITORY:?}
+      RESTIC_PASSWORD: ${BACKUP_PASSWORD:?}
+      AWS_ACCESS_KEY_ID: ${BACKUP_ACCESS_KEY_ID:?}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_SECRET_ACCESS_KEY:?}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
