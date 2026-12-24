@@ -27,7 +27,7 @@ func main() {
 
 	s := newServer(db,
 		strings.TrimSuffix(envOr("PUBLIC_ORIGIN", "http://localhost:5173"), "/"),
-		os.Getenv("ADMIN_EMAIL"),
+		os.Getenv("ADMIN_GOOGLE_SUB"),
 		os.Getenv("GOOGLE_OAUTH_CLIENT_ID"),
 		os.Getenv("GOOGLE_OAUTH_CLIENT_SECRET"))
 	log.Fatal(http.ListenAndServe(envOr("LISTEN_ADDR", ":8080"), s.handler()))

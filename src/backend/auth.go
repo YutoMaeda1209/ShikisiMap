@@ -16,7 +16,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"golang.org/x/oauth2"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 
 	"github.com/YutoMaeda1209/ShikisiMap/src/backend/models"
 )
@@ -109,10 +108,8 @@ func (s *server) completeLogin(c *gin.Context) (string, error) {
 		return "", fmt.Errorf("userinfo returned %s", res.Status)
 	}
 	var info struct {
-		Sub           string `json:"sub"`
-		Email         string `json:"email"`
-		EmailVerified bool   `json:"email_verified"`
-		Name          string `json:"name"`
+		Sub  string `json:"sub"`
+		Name string `json:"name"`
 	}
 	if err := json.NewDecoder(res.Body).Decode(&info); err != nil {
 		return "", err
@@ -121,17 +118,12 @@ func (s *server) completeLogin(c *gin.Context) (string, error) {
 		return "", errors.New("userinfo has no sub")
 	}
 
-	// The display name is left alone afterwards, as the user may have edited it.
-	// The email address decides who is the admin.
-	if !info.EmailVerified {
-		return "", errors.New("the email address is not verified")
-	}
-
-	user := models.User{GoogleSub: info.Sub, Email: info.Email, DisplayName: initialDisplayName(info.Name)}
-	err = s.db.WithContext(ctx).Clauses(clause.OnConflict{
-		Columns:   []clause.Column{{Name: "google_sub"}},
-		DoUpdates: clause.AssignmentColumns([]string{"email"}),
-	}).Create(&user).Error
+	// ユーザーが編集している場合があるので、表示名は2回目以降のログインで更新しない。
+	var user models.User
+	err = s.db.WithContext(ctx).
+		Where("google_sub = ?", info.Sub).
+		Attrs(models.User{GoogleSub: info.Sub, DisplayName: initialDisplayName(info.Name)}).
+		FirstOrCreate(&user).Error
 	return user.ID, err
 }
 

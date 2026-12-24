@@ -77,7 +77,7 @@ func TestAPI(t *testing.T) {
 	}
 
 	var challenge string
-	userInfo := `{"sub":"1","email":"a@example.com","email_verified":true,"name":"Alice"}`
+	userInfo := `{"sub":"1","name":"Alice"}`
 	google := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
@@ -96,7 +96,7 @@ func TestAPI(t *testing.T) {
 	var h http.Handler
 	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { h.ServeHTTP(w, r) }))
 	defer site.Close()
-	s := newServer(db, site.URL, "Admin@example.com", "id", "secret")
+	s := newServer(db, site.URL, "2", "id", "secret")
 	s.oauth.Endpoint = oauth2.Endpoint{AuthURL: google.URL + "/auth", TokenURL: google.URL + "/token"}
 	s.userInfoURL = google.URL + "/userinfo"
 	h = s.handler()
@@ -191,11 +191,7 @@ func TestAPI(t *testing.T) {
 	do("PUT", "/api/admin/spots/"+spots[0].ID, newSpot, 403, nil)
 	do("DELETE", "/api/admin/spots/"+spots[0].ID, "", 403, nil)
 
-	userInfo = `{"sub":"2","email":"admin@example.com","email_verified":false,"name":"Admin"}`
-	if to := do("GET", "/api/auth/google/callback?code=c&state="+startLogin(), "", 302, nil).Header.Get("Location"); !strings.HasSuffix(to, "?login=failed") {
-		t.Fatalf("an unverified email address was redirected to %s", to)
-	}
-	userInfo = strings.Replace(userInfo, "false", "true", 1)
+	userInfo = `{"sub":"2","name":"Admin"}`
 	do("GET", "/api/auth/google/callback?code=c&state="+startLogin(), "", 302, nil)
 	do("GET", "/api/me", "", 200, &again)
 	if !again.IsAdmin || user.IsAdmin {

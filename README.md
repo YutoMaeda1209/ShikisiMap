@@ -31,7 +31,6 @@ Vtuberの[敷嶋てとら](https://www.youtube.com/@ch.1676)さんが投稿し�
 1. DevContainerを使用して開発環境をセットアップする
 1. Google CloudでOAuthクライアント (ウェブアプリケーション) を作成し、承認済みのリダイレクトURIに`http://localhost:5173/api/auth/google/callback`を登録する
 1. `src/backend/.env.example`を`src/backend/.env`にコピーし、クライアントIDとシークレットを設定する (未設定でもログイン以外は動作する)
-1. スポットを追加、編集するGoogleアカウントのメールアドレスを、同じファイルの`ADMIN_EMAIL`に設定する
 1. バックエンドを起動する (テーブルは起動時に作成される)
 
     ```bash
@@ -45,6 +44,12 @@ Vtuberの[敷嶋てとら](https://www.youtube.com/@ch.1676)さんが投稿し�
     cd src/frontend
     npm run dev
     ```
+
+スポットをサイト上で追加、編集するには、一度ログインしてから自分のGoogle Subを確認し、`src/backend/.env`の`ADMIN_GOOGLE_SUB`に設定してバックエンドを再起動してください。Google Subは次のSQLで確認できます。
+
+```sql
+SELECT google_sub, display_name FROM users;
+```
 
 ブラウザでViteが表示するアドレス（通常は`http://localhost:5173`）にアクセスしてください。
 

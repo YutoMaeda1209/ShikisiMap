@@ -27,7 +27,6 @@ type Appearance struct {
 type User struct {
 	ID            string `gorm:"default:gen_random_uuid()"`
 	GoogleSub     string
-	Email         string
 	DisplayName   string
 	ProfilePublic bool
 	CreatedAt     time.Time

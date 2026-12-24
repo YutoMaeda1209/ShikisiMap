@@ -13,24 +13,24 @@ import (
 )
 
 type server struct {
-	db           *gorm.DB
-	publicOrigin string
-	adminEmail   string
-	oauth        *oauth2.Config
-	userInfoURL  string
+	db             *gorm.DB
+	publicOrigin   string
+	adminGoogleSub string
+	oauth          *oauth2.Config
+	userInfoURL    string
 }
 
-func newServer(db *gorm.DB, publicOrigin, adminEmail, clientID, clientSecret string) *server {
+func newServer(db *gorm.DB, publicOrigin, adminGoogleSub, clientID, clientSecret string) *server {
 	return &server{
-		db:           db,
-		publicOrigin: publicOrigin,
-		adminEmail:   adminEmail,
+		db:             db,
+		publicOrigin:   publicOrigin,
+		adminGoogleSub: adminGoogleSub,
 		oauth: &oauth2.Config{
 			ClientID:     clientID,
 			ClientSecret: clientSecret,
 			Endpoint:     endpoints.Google,
 			RedirectURL:  publicOrigin + "/api/auth/google/callback",
-			Scopes:       []string{"openid", "email", "profile"},
+			Scopes:       []string{"openid", "profile"},
 		},
 		userInfoURL: "https://openidconnect.googleapis.com/v1/userinfo",
 	}

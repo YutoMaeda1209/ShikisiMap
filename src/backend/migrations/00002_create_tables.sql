@@ -37,7 +37,6 @@ CREATE TABLE appearances (
 CREATE TABLE users (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     google_sub text NOT NULL UNIQUE,
-    email text NOT NULL,
     display_name text NOT NULL,
     profile_public boolean NOT NULL DEFAULT false,
     created_at timestamptz NOT NULL DEFAULT now(),

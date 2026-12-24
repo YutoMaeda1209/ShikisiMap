@@ -40,7 +40,7 @@ func (s *server) findUser(ctx context.Context, id string) (me, error) {
 		ID:             user.ID,
 		DisplayName:    user.DisplayName,
 		ProfilePublic:  user.ProfilePublic,
-		IsAdmin:        s.isAdmin(user.Email),
+		IsAdmin:        s.isAdmin(user.GoogleSub),
 		VisitedSpotIDs: spotIDs,
 	}, nil
 }

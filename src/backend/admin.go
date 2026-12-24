@@ -19,8 +19,8 @@ const maxSpotTextLength = 200
 
 var youTubeIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{11}$`)
 
-func (s *server) isAdmin(email string) bool {
-	return s.adminEmail != "" && strings.EqualFold(email, s.adminEmail)
+func (s *server) isAdmin(googleSub string) bool {
+	return s.adminGoogleSub != "" && googleSub == s.adminGoogleSub
 }
 
 // requireAdminはrequireUserの後に実行する。
@@ -30,7 +30,7 @@ func (s *server) requireAdmin(c *gin.Context) {
 		internalError(c, err)
 		return
 	}
-	if !s.isAdmin(user.Email) {
+	if !s.isAdmin(user.GoogleSub) {
 		abort(c, http.StatusForbidden, "admin only")
 	}
 }
