@@ -14,7 +14,7 @@ export default defineConfig({
             fileName: 'licenses.json'
         },
         rollupOptions: {
-            input: ['index.html', 'licenses.html']
+            input: ['index.html', 'licenses.html', 'privacy.html', 'terms.html']
         }
     },
     server: {
