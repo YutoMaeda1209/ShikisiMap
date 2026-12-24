@@ -124,11 +124,15 @@ function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffset
             borderRadius: "50%",
             border: "2px solid #ffffff",
             boxShadow: theme.shadows[3],
-            backgroundColor: theme.palette.primary.main,
-            color: theme.palette.primary.contrastText,
+            backgroundColor: theme.palette.primary.light,
+            color: theme.palette.text.primary,
             font: `bold 14px ${theme.typography.fontFamily}`,
           },
-          ".marker-cluster-visited": { backgroundColor: theme.palette.success.main, fontSize: 12 },
+          ".marker-cluster-visited": {
+            backgroundColor: theme.palette.success.main,
+            color: theme.palette.success.contrastText,
+            fontSize: 12,
+          },
           ".marker-cluster-unvisited": { backgroundColor: theme.palette.grey[300], color: theme.palette.grey[700], fontSize: 12 },
         })}
       />
