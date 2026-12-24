@@ -9,17 +9,17 @@ import { loginUrl } from "./api";
 import logo from "./assets/img/logo.webp";
 
 type SidebarProps = {
-  /** Null when no visits are shown. */
+  /** 訪問記録を表示しない場合はnull */
   displayName: string | null;
   visitedCount: number;
   spotCount: number;
   isShared: boolean;
   isLoggedIn: boolean;
-  /** Left out for everyone but the admin. */
+  /** 管理者以外では省略する。 */
   onAddSpot?: () => void;
   onShare: () => void;
   onLogout: () => void;
-  /** The list of spots. */
+  /** スポットの一覧 */
   children: ReactNode;
 };
 

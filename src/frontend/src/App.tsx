@@ -21,7 +21,7 @@ import useSpots from "./spots/useSpots";
 const sidebarWidth = 400;
 
 const initialParams = new URLSearchParams(window.location.search);
-// Set when the visits someone shared are shown instead of one's own.
+// 共有された他のユーザーの訪問記録を表示するときのユーザーID
 const sharedUserId = initialParams.get("user");
 
 function App() {
@@ -30,14 +30,14 @@ function App() {
   const [filter, setFilter] = useState<SpotFilter>({ query: "", visit: "all" });
   const [isListOpen, setIsListOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
-  /** The spot that is edited, or "new". */
+  /** 編集中のスポット。追加の場合は"new" */
   const [editedSpot, setEditedSpot] = useState<Spot | "new" | null>(null);
   const [error, setError] = useState<string | null>(
     initialParams.get("login") === "failed" ? "ログインできませんでした。" : null
   );
   const { spots, isLoaded, reloadSpots } = useSpots(setError);
   const { me, visits, changeVisited, saveSettings, logout } = useAccount(sharedUserId, setError);
-  // The link may be to a spot that no longer exists.
+  // リンク先のスポットが削除されている場合がある。
   const selectedId = spots.length === 0 || spots.some((spot) => spot.id === requestedId) ? requestedId : null;
 
   useEffect(() => {
@@ -50,9 +50,9 @@ function App() {
 
   const visitedSpotIds = new Set(visits?.visitedSpotIds);
   const availableSpots = sharedUserId ? spots.filter((spot) => visitedSpotIds.has(spot.id)) : spots;
-  // Closed spots do not count, as they can no longer be visited.
+  // 閉業したスポットはもう訪問できないので、件数に含めない。
   const openSpots = spots.filter((spot) => !spot.isClosed);
-  // A link to a spot that is not there must not keep the map from showing the others.
+  // リンク先のスポットがない場合は、他のスポットが収まる範囲を表示する。
   const hasLinkedSpot = availableSpots.some((spot) => spot.id === initialParams.get("spotId"));
   const shownSpots = filterSpots(availableSpots, filter, visitedSpotIds);
   const selectedSpot = availableSpots.find((spot) => spot.id === selectedId) ?? null;
@@ -116,7 +116,7 @@ function App() {
           followLocation={selectedId === null && !sharedUserId}
           fitToSpots={sharedUserId !== null && !hasLinkedSpot}
         />
-        {/* Leaflet's controls are at z-index 1000. */}
+        {/* Leafletの操作ボタンのz-indexが1000なので、その上に重ねる。 */}
         {selectedSpot ? (
           <Box
             sx={{

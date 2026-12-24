@@ -8,7 +8,7 @@ import { spotIcons } from "./icons";
 import MarkerCluster from "./MarkerCluster";
 
 type CurrentLocationProps = {
-  /** Move to the current location once it is known. */
+  /** 現在地が分かったら、そこへ移動する。 */
   follow: boolean;
 };
 
@@ -91,12 +91,12 @@ type SpotMapProps = {
   selectedSpot: Spot | null;
   visitedSpotIds: Set<string>;
   onSelect: (spotId: string | null) => void;
-  /** How far above the centre the selected spot is shown, in pixels. */
+  /** 選択中のスポットを地図の中心からどれだけ上に表示するか (px) */
   selectedOffsetY: number;
-  /** Off until it is known whether a spot is selected, which decides followLocation. */
+  /** followLocationが決まるまで、つまりスポットの選択状態が確定するまではfalseにする。 */
   showLocation: boolean;
   followLocation: boolean;
-  /** Start with all the spots in view. */
+  /** 最初にすべてのスポットが収まる範囲を表示する。 */
   fitToSpots: boolean;
 };
 
@@ -137,7 +137,7 @@ function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffset
               <SpotMarker key={spot.id} spot={spot} isVisited={visitedSpotIds.has(spot.id)} onSelect={onSelect} />
             ))}
         </MarkerCluster>
-        {/* Outside the clusters, so that the selected spot always stays visible. */}
+        {/* 選択中のスポットが常に見えるよう、クラスタには含めない。 */}
         {selectedSpot && spots.includes(selectedSpot) ? (
           <SpotMarker
             key={selectedSpot.id}

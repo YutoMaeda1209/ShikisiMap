@@ -14,14 +14,14 @@
       "node"
     ],
     "skipLibCheck": true,
-    /* Bundler mode */
+    /* バンドラー向けの設定 */
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
-    /* Linting */
+    /* 静的チェック */
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

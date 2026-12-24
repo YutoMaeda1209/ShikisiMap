@@ -23,7 +23,7 @@ func (s *server) isAdmin(email string) bool {
 	return s.adminEmail != "" && strings.EqualFold(email, s.adminEmail)
 }
 
-// requireAdmin comes after requireUser.
+// requireAdminはrequireUserの後に実行する。
 func (s *server) requireAdmin(c *gin.Context) {
 	var user models.User
 	if err := s.db.WithContext(c.Request.Context()).Take(&user, "id = ?", c.GetString(userIDKey)).Error; err != nil {
@@ -35,8 +35,8 @@ func (s *server) requireAdmin(c *gin.Context) {
 	}
 }
 
-// bindSpot reads the spot in the request body. It answers the request itself
-// when the spot is not valid.
+// bindSpotはリクエスト本文のスポットを読み取る。
+// 内容が不正な場合は、この関数がエラーを応答する。
 func bindSpot(c *gin.Context) (models.Spot, bool) {
 	var req spot
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -72,7 +72,7 @@ func bindSpot(c *gin.Context) (models.Spot, bool) {
 		result.Appearances = append(result.Appearances, models.Appearance{
 			YouTubeID: a.YouTubeID,
 			Timestamp: a.Timestamp,
-			// They are listed by creation time, so this keeps their order.
+			// 一覧は作成日時順なので、入力した順番を保つためにずらす。
 			CreatedAt: now.Add(time.Duration(i) * time.Millisecond),
 		})
 	}
@@ -95,7 +95,7 @@ func (s *server) createSpot(c *gin.Context) {
 	if !ok {
 		return
 	}
-	// The appearances are created with the spot.
+	// appearancesも一緒に作成される。
 	if err := s.db.WithContext(c.Request.Context()).Create(&row).Error; err != nil {
 		saveSpotError(c, err)
 		return
@@ -117,7 +117,7 @@ func (s *server) updateSpot(c *gin.Context) {
 		row.Appearances[i].SpotID = id
 	}
 	err := s.db.WithContext(c.Request.Context()).Transaction(func(tx *gorm.DB) error {
-		// Selected explicitly, as GORM skips false and 0 otherwise.
+		// 指定しないと、GORMがfalseや0の更新を省いてしまう。
 		result := tx.Model(&models.Spot{ID: id}).Select("Name", "Address", "Location", "IsClosed").Updates(row)
 		if result.Error != nil {
 			return result.Error
@@ -137,8 +137,7 @@ func (s *server) updateSpot(c *gin.Context) {
 	c.JSON(http.StatusOK, newSpot(row))
 }
 
-// deleteSpot refuses to delete a spot that users visited, as that would delete
-// their records.
+// deleteSpotは、ユーザーの記録まで消えないよう、訪問記録があるスポットの削除を拒否する。
 func (s *server) deleteSpot(c *gin.Context) {
 	id, ok := uuidParam(c, "id")
 	if !ok {

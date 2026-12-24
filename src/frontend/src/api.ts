@@ -35,7 +35,7 @@ export async function fetchProfile(userId: string): Promise<Profile> {
   return (await request(`/users/${encodeURIComponent(userId)}`)).json();
 }
 
-/** Returns null when nobody is logged in. */
+/** ログインしていない場合はnullを返す。 */
 export async function fetchMe(): Promise<Me | null> {
   const res = await fetch("/api/me");
   if (res.status === 401) return null;
@@ -60,7 +60,7 @@ export async function logout(): Promise<void> {
   await request("/session", { method: "DELETE" });
 }
 
-/** Creates the spot when it has no ID yet. */
+/** idがnullの場合は新しく追加する。 */
 export async function saveSpot(id: string | null, spot: Omit<Spot, "id">): Promise<Spot> {
   const res = await request(id ? `/admin/spots/${id}` : "/admin/spots", {
     method: id ? "PUT" : "POST",
@@ -70,7 +70,7 @@ export async function saveSpot(id: string | null, spot: Omit<Spot, "id">): Promi
   return res.json();
 }
 
-/** Returns false when the spot cannot be deleted because users visited it. */
+/** 訪問記録があって削除できない場合はfalseを返す。 */
 export async function deleteSpot(id: string): Promise<boolean> {
   const res = await fetch(`/api/admin/spots/${id}`, { method: "DELETE" });
   if (res.status === 409) return false;
@@ -81,12 +81,12 @@ export async function deleteSpot(id: string): Promise<boolean> {
 export type LibraryLicense = {
   name: string;
   version: string;
-  /** SPDX identifier. */
+  /** SPDX識別子 */
   identifier: string;
   text: string;
 };
 
-/** Vite only writes the list on build, so the dev server does not have it. */
+/** 一覧はビルド時にだけ生成されるので、開発サーバーでは取得できない。 */
 export async function fetchLicenses(): Promise<LibraryLicense[]> {
   const res = await fetch("/licenses.json");
   if (!res.ok) throw new Error(`GET /licenses.json: ${res.status}`);

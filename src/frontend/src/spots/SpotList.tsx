@@ -52,7 +52,7 @@ type SpotListProps = RowProps & {
 function SpotList({ filter, onFilterChange, showVisitFilter, ...rowProps }: SpotListProps) {
   const { spots, selectedId } = rowProps;
   const listRef = useListRef(null);
-  // The list cannot scroll before it has been measured.
+  // 一覧は、大きさが測定されるまでスクロールできない。
   const [isMeasured, setIsMeasured] = useState(false);
 
   useEffect(() => {

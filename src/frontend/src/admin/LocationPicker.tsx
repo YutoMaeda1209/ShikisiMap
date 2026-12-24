@@ -18,13 +18,13 @@ function ClickHandler({ onChange }: Pick<LocationPickerProps, "onChange">) {
 function ShowPosition({ position }: { position: Position }) {
   const map = useMap();
   useEffect(() => {
-    // Zoom in far enough to adjust the position.
+    // 位置を調整しやすい大きさまで拡大する。
     if (map.getZoom() < 14 || !map.getBounds().contains(position)) map.setView(position, 16);
   }, [map, position]);
   return null;
 }
 
-/** A map to set a position on, by clicking it or dragging the marker. */
+/** クリックまたはピンのドラッグで位置を指定する地図 */
 function LocationPicker({ position, onChange }: LocationPickerProps) {
   return (
     <MapContainer

@@ -2,10 +2,10 @@ import type { Spot } from "../api";
 
 type Appearance = Spot["appearances"][number];
 
-// The limit of the column in the database.
+// DBの列に入る最大値
 const maxTimestamp = 2 ** 31 - 1;
 
-/** Reads the video and the start time, such as 89, 89s or 1h2m3s, of a YouTube link. */
+/** YouTubeのURLから動画IDと開始時間 (89、89s、1h2m3sなど) を読み取る。 */
 export function parseYouTubeUrl(text: string): Appearance | null {
   let url: URL;
   try {

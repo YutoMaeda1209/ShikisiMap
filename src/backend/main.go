@@ -54,14 +54,14 @@ func openDB(url string) (*gorm.DB, error) {
 			SlowThreshold:             200 * time.Millisecond,
 			LogLevel:                  logger.Warn,
 			IgnoreRecordNotFoundError: true,
-			// Keeps names and email addresses out of the log.
+			// ユーザーの名前などをログに残さない。
 			ParameterizedQueries: true,
 		}),
 	})
 }
 
-// migrate runs the SQL migrations. GORM's AutoMigrate is not used, as it
-// cannot create the extension, the triggers and the checks.
+// migrateはSQLのマイグレーションを実行する。
+// GORMのAutoMigrateは、PostGIS拡張やトリガーを作成できないので使わない。
 func migrate(db *gorm.DB) error {
 	sqlDB, err := db.DB()
 	if err != nil {

@@ -29,7 +29,7 @@ func (s *server) findUser(ctx context.Context, id string) (me, error) {
 	if err := s.db.WithContext(ctx).Preload("Visits").Take(&user, "id = ?", id).Error; err != nil {
 		return me{}, err
 	}
-	// A spot can have been visited more than once.
+	// 同じスポットに複数の訪問記録がある場合がある。
 	spotIDs := []string{}
 	for _, visit := range user.Visits {
 		if !slices.Contains(spotIDs, visit.SpotID) {
@@ -70,7 +70,7 @@ func (s *server) updateMe(c *gin.Context) {
 	}
 	if err := s.db.WithContext(c.Request.Context()).
 		Model(&models.User{ID: c.GetString(userIDKey)}).
-		// Selected explicitly, as GORM skips false otherwise.
+		// 指定しないと、GORMがfalseの更新を省いてしまう。
 		Select("DisplayName", "ProfilePublic").
 		Updates(models.User{DisplayName: req.DisplayName, ProfilePublic: req.ProfilePublic}).Error; err != nil {
 		internalError(c, err)
@@ -111,8 +111,8 @@ func (s *server) removeVisit(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// getProfile returns what a user shares. A private profile looks the same as
-// one that does not exist.
+// getProfileはユーザーが公開している情報を返す。
+// 非公開の場合は、存在しない場合と同じ応答にして区別できないようにする。
 func (s *server) getProfile(c *gin.Context) {
 	id, ok := uuidParam(c, "id")
 	if !ok {

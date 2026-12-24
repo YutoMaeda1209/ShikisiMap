@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchMe, fetchProfile, logout, setVisited, updateMe, type Me, type Profile } from "../api";
 
-/** The logged-in user, or the shared profile when sharedUserId is set. */
+/** ログイン中のユーザーを扱う。sharedUserIdがある場合は、代わりに共有された訪問記録を読み込む。 */
 function useAccount(sharedUserId: string | null, onError: (message: string) => void) {
   const [me, setMe] = useState<Me | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -21,7 +21,7 @@ function useAccount(sharedUserId: string | null, onError: (message: string) => v
         (prev) =>
           prev && {
             ...prev,
-            // Filtered in both cases, as a double click records the visit twice.
+            // ダブルクリックで二重に追加されないよう、追加時も先に取り除く。
             visitedSpotIds: [...prev.visitedSpotIds.filter((id) => id !== spotId), ...(visited ? [spotId] : [])],
           }
       );

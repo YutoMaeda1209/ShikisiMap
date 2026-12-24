@@ -21,8 +21,7 @@ import (
 	"github.com/YutoMaeda1209/ShikisiMap/src/backend/seed"
 )
 
-// newTestDB creates a database of its own, so that the tests never touch the
-// data of the development database.
+// newTestDBは、開発用DBのデータに触れないよう、テスト専用のDBを作成する。
 func newTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 	databaseURL := os.Getenv("DATABASE_URL")
@@ -238,7 +237,7 @@ func TestAPI(t *testing.T) {
 	do("PUT", "/api/admin/spots/00000000-0000-0000-0000-000000000000", newSpot, 404, nil)
 	do("DELETE", "/api/admin/spots/"+created.ID, "", 204, nil)
 	do("DELETE", "/api/admin/spots/"+created.ID, "", 404, nil)
-	do("DELETE", "/api/admin/spots/"+spots[0].ID, "", 409, nil) // Visited by the first user.
+	do("DELETE", "/api/admin/spots/"+spots[0].ID, "", 409, nil) // 1人目のユーザーの訪問記録がある
 
 	req, _ := http.NewRequest("DELETE", site.URL+"/api/session", nil)
 	req.Header.Set("Origin", "https://evil.example")

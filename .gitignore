@@ -194,5 +194,5 @@ go.work.sum
 # .vscode/
 
 ### Project ###
-# Binary built by `go build`
+# `go build`で生成される実行ファイル
 /src/backend/backend

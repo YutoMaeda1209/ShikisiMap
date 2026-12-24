@@ -7,7 +7,7 @@ on:
 
 permissions:
   contents: read
-  # OIDC token for the Tailscale federated identity.
+  # Tailscaleの認証に使うOIDCトークン
   id-token: write
 
 jobs:
@@ -39,7 +39,7 @@ jobs:
           audience: ${{ vars.TS_AUDIENCE }}
           tags: tag:deploy-shikisimap
           ping: shikisimap.taile65cb9.ts.net
-      # Tailscale SSH authenticates the runner by its tailnet identity, so no SSH key is needed.
+      # Tailscale SSHがtailnetのIDでランナーを認証するので、SSH鍵は不要
       - name: Deploy to Server
         run: >-
           rsync -rlcvz --delete --chmod=D755,F644

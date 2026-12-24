@@ -25,7 +25,7 @@ const (
 	sessionCookie   = "session"
 	sessionLifetime = 30 * 24 * time.Hour
 
-	// Holds the state and the PKCE verifier while the user is at Google.
+	// Googleの画面にいる間、stateとPKCEのverifierを保持する。
 	loginCookie     = "login"
 	loginCookiePath = "/api/auth/google"
 	loginLifetime   = 10 * time.Minute
@@ -38,8 +38,7 @@ func (s *server) setCookie(c *gin.Context, name, value, path string, maxAge time
 	c.SetCookie(name, value, int(maxAge.Seconds()), path, "", s.secureCookies(), true)
 }
 
-// Only the hash is stored, so a leaked database cannot be used to take over
-// sessions.
+// DBが漏れてもセッションを乗っ取られないよう、ハッシュだけを保存する。
 func hashToken(token string) string {
 	sum := sha256.Sum256([]byte(token))
 	return hex.EncodeToString(sum[:])
@@ -81,8 +80,8 @@ func (s *server) loginCallback(c *gin.Context) {
 	c.Redirect(http.StatusFound, s.publicOrigin+"/")
 }
 
-// completeLogin exchanges the authorization code and returns the ID of the
-// user, who is created on the first login.
+// completeLoginは認可コードを交換し、ユーザーのIDを返す。
+// ユーザーは初回ログイン時に作成する。
 func (s *server) completeLogin(c *gin.Context) (string, error) {
 	cookie, err := c.Cookie(loginCookie)
 	if err != nil {
@@ -136,8 +135,7 @@ func (s *server) completeLogin(c *gin.Context) (string, error) {
 	return user.ID, err
 }
 
-// initialDisplayName fits the name of the Google account to the limits that
-// updateMe enforces.
+// initialDisplayNameは、Googleアカウントの名前をupdateMeの文字数制限に収める。
 func initialDisplayName(name string) string {
 	name = strings.TrimSpace(name)
 	if runes := []rune(name); len(runes) > maxDisplayNameLength {
@@ -170,7 +168,7 @@ func (s *server) requireUser(c *gin.Context) {
 	c.Set(userIDKey, session.UserID)
 }
 
-// logout also succeeds without a valid session, as the user is logged out then.
+// 有効なセッションがなければすでにログアウトした状態なので、logoutはその場合も成功を返す。
 func (s *server) logout(c *gin.Context) {
 	token, _ := c.Cookie(sessionCookie)
 	if err := s.db.WithContext(c.Request.Context()).

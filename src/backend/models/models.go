@@ -1,4 +1,4 @@
-// Package models maps the tables, which the migrations create, to GORM.
+// Package modelsは、マイグレーションで作成したテーブルに対応するGORMのモデルを定義する。
 package models
 
 import "time"
@@ -14,12 +14,12 @@ type Spot struct {
 	Appearances []Appearance
 }
 
-// Appearance is a scene of a video that shows a spot.
+// Appearanceは、動画内でスポットが登場する場面を表す。
 type Appearance struct {
 	ID        string `gorm:"default:gen_random_uuid()"`
 	SpotID    string
 	YouTubeID string `gorm:"column:youtube_id"`
-	// Seconds from the start of the video.
+	// 動画の先頭からの秒数
 	Timestamp int
 	CreatedAt time.Time
 }

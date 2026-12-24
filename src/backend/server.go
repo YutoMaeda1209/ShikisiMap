@@ -81,8 +81,8 @@ func internalError(c *gin.Context, err error) {
 	abort(c, http.StatusInternalServerError, "internal error")
 }
 
-// uuidParam reads a UUID from the path. It answers 404 when it is malformed,
-// as nothing can exist under such an ID.
+// uuidParamはパスからUUIDを読み取る。
+// 形式が不正なIDのデータは存在しないので、その場合は404を応答する。
 func uuidParam(c *gin.Context, name string) (id string, ok bool) {
 	parsed, err := uuid.Parse(c.Param(name))
 	if err != nil {

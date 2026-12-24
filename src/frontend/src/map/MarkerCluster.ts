@@ -4,8 +4,8 @@ import "leaflet.markercluster";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import type { ReactNode } from "react";
 
-// Connects the Leaflet plugin to react-leaflet: the markers inside are added
-// to the cluster group instead of the map.
+// Leafletのプラグインをreact-leafletで使えるようにする。
+// 子のマーカーは、地図ではなくクラスタのグループに追加される。
 const MarkerCluster = createPathComponent<L.MarkerClusterGroup, { children?: ReactNode }>((_, context) => {
   const group = L.markerClusterGroup({
     showCoverageOnHover: false,

@@ -15,9 +15,9 @@ import type { Spot } from "../api";
 type SpotCardProps = {
   spot: Spot;
   isVisited: boolean;
-  /** Left out when the visits cannot be changed. */
+  /** 訪問記録を変更できない場合は省略する。 */
   onToggleVisited?: () => void;
-  /** Left out for everyone but the admin. */
+  /** 管理者以外では省略する。 */
   onEdit?: () => void;
   onClose: () => void;
 };

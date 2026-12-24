@@ -20,9 +20,9 @@ import LocationPicker, { type Position } from "./LocationPicker";
 import { formatYouTubeUrl, parseYouTubeUrl } from "./youtube";
 
 type SpotDialogProps = {
-  /** The spot to edit, or null to add one. */
+  /** 編集するスポット。追加の場合はnull */
   spot: Spot | null;
-  /** Called with the ID of the spot, or null after it was deleted. */
+  /** 保存したスポットのIDを渡す。削除した場合はnull */
   onSaved: (spotId: string | null) => Promise<void>;
   onClose: () => void;
 };
@@ -62,7 +62,7 @@ function SpotDialog({ spot, onSaved, onClose }: SpotDialogProps) {
     run(async () => {
       const found = await searchAddress(address);
       setPlaces(found);
-      // A position that is already set only changes when a candidate is chosen.
+      // 設定済みの位置は、候補が選ばれるまで変えない。
       if (found.length > 0) setPosition((prev) => prev ?? found[0]);
       else setError("住所が見つかりませんでした。地図を押して位置を指定してください。");
     }, "住所を検索できませんでした。地図を押して位置を指定してください。");

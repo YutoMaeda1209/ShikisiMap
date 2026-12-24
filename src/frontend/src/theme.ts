@@ -1,7 +1,6 @@
 import { createTheme } from "@mui/material/styles";
 
-// MUI ships Material Design 2 defaults, so the Material Design 3 colour roles
-// and shapes are set here.
+// MUIの初期値はMaterial Design 2なので、Material Design 3の配色と形をここで指定する。
 const theme = createTheme({
   palette: {
     primary: { main: "#904a42", contrastText: "#ffffff" },

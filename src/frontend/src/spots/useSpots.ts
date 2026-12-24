@@ -3,7 +3,7 @@ import { fetchSpots, type Spot } from "../api";
 
 function useSpots(onError: (message: string) => void) {
   const [spots, setSpots] = useState<Spot[]>([]);
-  // Also true after a failure.
+  // 読み込みに失敗した場合もtrueになる。
   const [isLoaded, setIsLoaded] = useState(false);
 
   const reloadSpots = useCallback(

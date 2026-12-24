@@ -11,7 +11,7 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// Point is a PostGIS geography(Point, 4326), which GORM has no type for.
+// PointはPostGISのgeography(Point, 4326)を表す。GORMに対応する型がないので自前で定義する。
 type Point struct {
 	Lng, Lat float64
 }
@@ -24,7 +24,7 @@ func (p Point) GormValue(context.Context, *gorm.DB) clause.Expr {
 	return gorm.Expr("ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography", p.Lng, p.Lat)
 }
 
-// Scan reads the hex-encoded EWKB that PostGIS returns.
+// ScanはPostGISが返す16進数のEWKBを読み取る。
 func (p *Point) Scan(value any) error {
 	s, ok := value.(string)
 	if !ok {
