@@ -24,6 +24,22 @@ type spot struct {
 	Appearances []appearance `json:"appearances"`
 }
 
+func newSpot(row models.Spot) spot {
+	appearances := make([]appearance, 0, len(row.Appearances))
+	for _, a := range row.Appearances {
+		appearances = append(appearances, appearance{YouTubeID: a.YouTubeID, Timestamp: a.Timestamp})
+	}
+	return spot{
+		ID:          row.ID,
+		Name:        row.Name,
+		Address:     row.Address,
+		Lat:         row.Location.Lat,
+		Lng:         row.Location.Lng,
+		IsClosed:    row.IsClosed,
+		Appearances: appearances,
+	}
+}
+
 func (s *server) listSpots(c *gin.Context) {
 	var rows []models.Spot
 	err := s.db.WithContext(c.Request.Context()).
@@ -36,19 +52,7 @@ func (s *server) listSpots(c *gin.Context) {
 	}
 	spots := make([]spot, 0, len(rows))
 	for _, row := range rows {
-		appearances := make([]appearance, 0, len(row.Appearances))
-		for _, a := range row.Appearances {
-			appearances = append(appearances, appearance{YouTubeID: a.YouTubeID, Timestamp: a.Timestamp})
-		}
-		spots = append(spots, spot{
-			ID:          row.ID,
-			Name:        row.Name,
-			Address:     row.Address,
-			Lat:         row.Location.Lat,
-			Lng:         row.Location.Lng,
-			IsClosed:    row.IsClosed,
-			Appearances: appearances,
-		})
+		spots = append(spots, newSpot(row))
 	}
 	c.JSON(http.StatusOK, spots)
 }

@@ -1,3 +1,4 @@
+import AddIcon from "@mui/icons-material/Add";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Link from "@mui/material/Link";
@@ -12,13 +13,15 @@ type SidebarProps = {
   spotCount: number;
   isShared: boolean;
   isLoggedIn: boolean;
+  /** Left out for everyone but the admin. */
+  onAddSpot?: () => void;
   onShare: () => void;
   onLogout: () => void;
   /** The list of spots. */
   children: ReactNode;
 };
 
-function Sidebar({ visits, spotCount, isShared, isLoggedIn, onShare, onLogout, children }: SidebarProps) {
+function Sidebar({ visits, spotCount, isShared, isLoggedIn, onAddSpot, onShare, onLogout, children }: SidebarProps) {
   return (
     <>
       <Stack spacing={1} sx={{ p: 2, alignItems: "center" }}>
@@ -45,6 +48,11 @@ function Sidebar({ visits, spotCount, isShared, isLoggedIn, onShare, onLogout, c
             Googleでログイン
           </Button>
         )}
+        {onAddSpot ? (
+          <Button startIcon={<AddIcon />} onClick={onAddSpot}>
+            スポットを追加
+          </Button>
+        ) : null}
       </Stack>
       {children}
       <Link href="/licenses.html" variant="caption" color="text.secondary" sx={{ p: 1, textAlign: "center" }}>

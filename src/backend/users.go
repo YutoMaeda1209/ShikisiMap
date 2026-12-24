@@ -20,6 +20,7 @@ type me struct {
 	ID             string   `json:"id"`
 	DisplayName    string   `json:"displayName"`
 	ProfilePublic  bool     `json:"profilePublic"`
+	IsAdmin        bool     `json:"isAdmin"`
 	VisitedSpotIDs []string `json:"visitedSpotIds"`
 }
 
@@ -39,6 +40,7 @@ func (s *server) findUser(ctx context.Context, id string) (me, error) {
 		ID:             user.ID,
 		DisplayName:    user.DisplayName,
 		ProfilePublic:  user.ProfilePublic,
+		IsAdmin:        s.isAdmin(user.Email),
 		VisitedSpotIDs: spotIDs,
 	}, nil
 }

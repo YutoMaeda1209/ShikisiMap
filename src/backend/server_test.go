@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -68,13 +69,15 @@ func newTestDB(t *testing.T) *gorm.DB {
 
 func TestAPI(t *testing.T) {
 	db := newTestDB(t)
-	for range 2 { // Seeding again must not duplicate anything.
-		if _, err := seed.Run(context.Background(), db); err != nil {
-			t.Fatal(err)
-		}
+	if _, err := seed.Run(context.Background(), db); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := seed.Run(context.Background(), db); !errors.Is(err, seed.ErrNotEmpty) {
+		t.Fatalf("seeding again returned %v", err)
 	}
 
 	var challenge string
+	userInfo := `{"sub":"1","email":"a@example.com","email_verified":true,"name":"Alice"}`
 	google := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
@@ -85,7 +88,7 @@ func TestAPI(t *testing.T) {
 			}
 			w.Write([]byte(`{"access_token":"at","token_type":"Bearer"}`))
 		case "/userinfo":
-			w.Write([]byte(`{"sub":"1","email":"a@example.com","name":"Alice"}`))
+			w.Write([]byte(userInfo))
 		}
 	}))
 	defer google.Close()
@@ -93,7 +96,7 @@ func TestAPI(t *testing.T) {
 	var h http.Handler
 	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { h.ServeHTTP(w, r) }))
 	defer site.Close()
-	s := newServer(db, site.URL, "id", "secret")
+	s := newServer(db, site.URL, "Admin@example.com", "id", "secret")
 	s.oauth.Endpoint = oauth2.Endpoint{AuthURL: google.URL + "/auth", TokenURL: google.URL + "/token"}
 	s.userInfoURL = google.URL + "/userinfo"
 	h = s.handler()
@@ -181,6 +184,61 @@ func TestAPI(t *testing.T) {
 	}
 	do("PATCH", "/api/me", `{"displayName":"Bob","profilePublic":false}`, 200, nil)
 	do("GET", "/api/users/"+user.ID, "", 404, nil)
+
+	newSpot := `{"name":" 新店 ","address":"香港","lat":22.3,"lng":114.2,"isClosed":true,"appearances":[
+		{"youtubeId":"aaaaaaaaaaa","timestamp":5},{"youtubeId":"bbbbbbbbbbb","timestamp":0}]}`
+	do("POST", "/api/admin/spots", newSpot, 403, nil)
+	do("PUT", "/api/admin/spots/"+spots[0].ID, newSpot, 403, nil)
+	do("DELETE", "/api/admin/spots/"+spots[0].ID, "", 403, nil)
+
+	userInfo = `{"sub":"2","email":"admin@example.com","email_verified":false,"name":"Admin"}`
+	if to := do("GET", "/api/auth/google/callback?code=c&state="+startLogin(), "", 302, nil).Header.Get("Location"); !strings.HasSuffix(to, "?login=failed") {
+		t.Fatalf("an unverified email address was redirected to %s", to)
+	}
+	userInfo = strings.Replace(userInfo, "false", "true", 1)
+	do("GET", "/api/auth/google/callback?code=c&state="+startLogin(), "", 302, nil)
+	do("GET", "/api/me", "", 200, &again)
+	if !again.IsAdmin || user.IsAdmin {
+		t.Fatalf("isAdmin is %v for the admin and %v for others", again.IsAdmin, user.IsAdmin)
+	}
+
+	find := func(id string) *spot {
+		t.Helper()
+		var all []spot
+		do("GET", "/api/spots", "", 200, &all)
+		if i := slices.IndexFunc(all, func(sp spot) bool { return sp.ID == id }); i >= 0 {
+			return &all[i]
+		}
+		return nil
+	}
+	var created spot
+	do("POST", "/api/admin/spots", newSpot, 201, &created)
+	want = spot{
+		ID: created.ID, Name: "新店", Address: "香港", Lat: 22.3, Lng: 114.2, IsClosed: true,
+		Appearances: []appearance{{YouTubeID: "aaaaaaaaaaa", Timestamp: 5}, {YouTubeID: "bbbbbbbbbbb"}},
+	}
+	if got := find(created.ID); got == nil || !reflect.DeepEqual(*got, want) || !reflect.DeepEqual(created, want) {
+		t.Fatalf("created %+v, listed %+v", created, got)
+	}
+	do("PUT", "/api/admin/spots/"+created.ID, `{"name":"改名","address":"香港","lat":0,"lng":0,"isClosed":false,"appearances":[
+		{"youtubeId":"bbbbbbbbbbb","timestamp":0},{"youtubeId":"aaaaaaaaaaa","timestamp":5}]}`, 200, nil)
+	want = spot{ID: created.ID, Name: "改名", Address: "香港", Appearances: []appearance{want.Appearances[1], want.Appearances[0]}}
+	if got := find(created.ID); got == nil || !reflect.DeepEqual(*got, want) {
+		t.Fatalf("updated %+v", got)
+	}
+	for _, bad := range []string{
+		strings.Replace(newSpot, " 新店 ", " ", 1),
+		strings.Replace(newSpot, "22.3", "91", 1),
+		strings.Replace(newSpot, "aaaaaaaaaaa", "a", 1),
+		strings.Replace(newSpot, `"timestamp":5`, `"timestamp":2147483648`, 1),
+		strings.Replace(strings.Replace(newSpot, "bbbbbbbbbbb", "aaaaaaaaaaa", 1), `"timestamp":0`, `"timestamp":5`, 1),
+	} {
+		do("POST", "/api/admin/spots", bad, 422, nil)
+	}
+	do("PUT", "/api/admin/spots/00000000-0000-0000-0000-000000000000", newSpot, 404, nil)
+	do("DELETE", "/api/admin/spots/"+created.ID, "", 204, nil)
+	do("DELETE", "/api/admin/spots/"+created.ID, "", 404, nil)
+	do("DELETE", "/api/admin/spots/"+spots[0].ID, "", 409, nil) // Visited by the first user.
 
 	req, _ := http.NewRequest("DELETE", site.URL+"/api/session", nil)
 	req.Header.Set("Origin", "https://evil.example")

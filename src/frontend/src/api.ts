@@ -16,6 +16,7 @@ export type Profile = {
 export type Me = Profile & {
   id: string;
   profilePublic: boolean;
+  isAdmin: boolean;
 };
 
 export const loginUrl = "/api/auth/google/login";
@@ -57,6 +58,24 @@ export async function setVisited(spotId: string, visited: boolean): Promise<void
 
 export async function logout(): Promise<void> {
   await request("/session", { method: "DELETE" });
+}
+
+/** Creates the spot when it has no ID yet. */
+export async function saveSpot(id: string | null, spot: Omit<Spot, "id">): Promise<Spot> {
+  const res = await request(id ? `/admin/spots/${id}` : "/admin/spots", {
+    method: id ? "PUT" : "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(spot),
+  });
+  return res.json();
+}
+
+/** Returns false when the spot cannot be deleted because users visited it. */
+export async function deleteSpot(id: string): Promise<boolean> {
+  const res = await fetch(`/api/admin/spots/${id}`, { method: "DELETE" });
+  if (res.status === 409) return false;
+  if (!res.ok) throw new Error(`DELETE /admin/spots/${id}: ${res.status}`);
+  return true;
 }
 
 export type LibraryLicense = {

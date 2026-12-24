@@ -1,35 +1,11 @@
 import GlobalStyles from "@mui/material/GlobalStyles";
 import L from "leaflet";
-import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
-import markerIcon from "leaflet/dist/images/marker-icon.png";
-import markerShadow from "leaflet/dist/images/marker-shadow.png";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useState } from "react";
 import { CircleMarker, MapContainer, Marker, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import type { Spot } from "../api";
+import { spotIcons } from "./icons";
 import MarkerCluster from "./MarkerCluster";
-
-function createIcon(scale: number, className: string) {
-  const size = (width: number, height: number): [number, number] => [width * scale, height * scale];
-  return L.icon({
-    iconUrl: markerIcon,
-    iconRetinaUrl: markerIcon2x,
-    shadowUrl: markerShadow,
-    iconSize: size(25, 41),
-    iconAnchor: size(12, 41),
-    shadowSize: size(41, 41),
-    shadowAnchor: size(12, 41),
-    tooltipAnchor: size(12, -28),
-    className,
-  });
-}
-
-const icons = {
-  unvisited: createIcon(1, ""),
-  visited: createIcon(1, "marker-visited"),
-  unvisitedSelected: createIcon(1.4, ""),
-  visitedSelected: createIcon(1.4, "marker-visited"),
-};
 
 type CurrentLocationProps = {
   /** Move to the current location once it is known. */
@@ -95,7 +71,7 @@ function SpotMarker({ spot, isVisited, isSelected = false, onSelect }: SpotMarke
   return (
     <Marker
       position={[spot.lat, spot.lng]}
-      icon={icons[isSelected ? (`${state}Selected` as const) : state]}
+      icon={spotIcons[isSelected ? (`${state}Selected` as const) : state]}
       zIndexOffset={isSelected ? 1000 : 0}
       alt={spot.name}
       eventHandlers={{ click: () => onSelect(spot.id) }}

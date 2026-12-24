@@ -17,10 +17,12 @@ type SpotCardProps = {
   isVisited: boolean;
   /** Left out when the visits cannot be changed. */
   onToggleVisited?: () => void;
+  /** Left out for everyone but the admin. */
+  onEdit?: () => void;
   onClose: () => void;
 };
 
-function SpotCard({ spot, isVisited, onToggleVisited, onClose }: SpotCardProps) {
+function SpotCard({ spot, isVisited, onToggleVisited, onEdit, onClose }: SpotCardProps) {
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${spot.name} ${spot.address}`)}`;
   return (
     <Card elevation={3}>
@@ -63,6 +65,7 @@ function SpotCard({ spot, isVisited, onToggleVisited, onClose }: SpotCardProps) 
         ) : isVisited ? (
           <Chip icon={<CheckIcon />} label="訪問済み" size="small" color="success" />
         ) : null}
+        {onEdit ? <Button onClick={onEdit}>編集</Button> : null}
       </CardActions>
     </Card>
   );

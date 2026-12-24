@@ -110,9 +110,10 @@ func (s *server) completeLogin(c *gin.Context) (string, error) {
 		return "", fmt.Errorf("userinfo returned %s", res.Status)
 	}
 	var info struct {
-		Sub   string `json:"sub"`
-		Email string `json:"email"`
-		Name  string `json:"name"`
+		Sub           string `json:"sub"`
+		Email         string `json:"email"`
+		EmailVerified bool   `json:"email_verified"`
+		Name          string `json:"name"`
 	}
 	if err := json.NewDecoder(res.Body).Decode(&info); err != nil {
 		return "", err
@@ -122,6 +123,11 @@ func (s *server) completeLogin(c *gin.Context) (string, error) {
 	}
 
 	// The display name is left alone afterwards, as the user may have edited it.
+	// The email address decides who is the admin.
+	if !info.EmailVerified {
+		return "", errors.New("the email address is not verified")
+	}
+
 	user := models.User{GoogleSub: info.Sub, Email: info.Email, DisplayName: initialDisplayName(info.Name)}
 	err = s.db.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "google_sub"}},

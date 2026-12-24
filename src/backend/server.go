@@ -15,14 +15,16 @@ import (
 type server struct {
 	db           *gorm.DB
 	publicOrigin string
+	adminEmail   string
 	oauth        *oauth2.Config
 	userInfoURL  string
 }
 
-func newServer(db *gorm.DB, publicOrigin, clientID, clientSecret string) *server {
+func newServer(db *gorm.DB, publicOrigin, adminEmail, clientID, clientSecret string) *server {
 	return &server{
 		db:           db,
 		publicOrigin: publicOrigin,
+		adminEmail:   adminEmail,
 		oauth: &oauth2.Config{
 			ClientID:     clientID,
 			ClientSecret: clientSecret,
@@ -53,6 +55,11 @@ func (s *server) handler() http.Handler {
 	private.PATCH("/me", s.updateMe)
 	private.PUT("/me/visits/:spotId", s.addVisit)
 	private.DELETE("/me/visits/:spotId", s.removeVisit)
+
+	admin := private.Group("/admin", s.requireAdmin)
+	admin.POST("/spots", s.createSpot)
+	admin.PUT("/spots/:id", s.updateSpot)
+	admin.DELETE("/spots/:id", s.deleteSpot)
 
 	return http.NewCrossOriginProtection().Handler(r)
 }

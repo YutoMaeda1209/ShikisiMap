@@ -9,7 +9,9 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { useEffect, useState } from "react";
 import ShareDialog from "./account/ShareDialog";
 import useAccount from "./account/useAccount";
+import SpotDialog from "./admin/SpotDialog";
 import SpotMap from "./map/SpotMap";
+import type { Spot } from "./api";
 import Sidebar from "./Sidebar";
 import { filterSpots, type SpotFilter } from "./spots/filter";
 import SpotCard from "./spots/SpotCard";
@@ -28,10 +30,12 @@ function App() {
   const [filter, setFilter] = useState<SpotFilter>({ query: "", visit: "all" });
   const [isListOpen, setIsListOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  /** The spot that is edited, or "new". */
+  const [editedSpot, setEditedSpot] = useState<Spot | "new" | null>(null);
   const [error, setError] = useState<string | null>(
     initialParams.get("login") === "failed" ? "ログインできませんでした。" : null
   );
-  const { spots, isLoaded } = useSpots(setError);
+  const { spots, isLoaded, reloadSpots } = useSpots(setError);
   const { me, visits, changeVisited, saveSettings, logout } = useAccount(sharedUserId, setError);
   // The link may be to a spot that no longer exists.
   const selectedId = spots.length === 0 || spots.some((spot) => spot.id === requestedId) ? requestedId : null;
@@ -55,6 +59,7 @@ function App() {
       spotCount={spots.length}
       isShared={sharedUserId !== null}
       isLoggedIn={me !== null}
+      onAddSpot={me?.isAdmin ? () => setEditedSpot("new") : undefined}
       onShare={() => setIsShareOpen(true)}
       onLogout={() => {
         logout();
@@ -124,6 +129,7 @@ function App() {
               spot={selectedSpot}
               isVisited={visitedSpotIds.has(selectedSpot.id)}
               onToggleVisited={me ? () => changeVisited(selectedSpot.id, !visitedSpotIds.has(selectedSpot.id)) : undefined}
+              onEdit={me?.isAdmin ? () => setEditedSpot(selectedSpot) : undefined}
               onClose={() => setSelectedId(null)}
             />
           </Box>
@@ -142,6 +148,18 @@ function App() {
 
       {me && isShareOpen ? (
         <ShareDialog me={me} onSave={saveSettings} onClose={() => setIsShareOpen(false)} />
+      ) : null}
+      {editedSpot ? (
+        <SpotDialog
+          spot={editedSpot === "new" ? null : editedSpot}
+          onSaved={async (spotId) => {
+            await reloadSpots();
+            setSelectedId(spotId);
+            setIsListOpen(false);
+            setEditedSpot(null);
+          }}
+          onClose={() => setEditedSpot(null)}
+        />
       ) : null}
       <Snackbar
         anchorOrigin={{ vertical: "top", horizontal: "center" }}
