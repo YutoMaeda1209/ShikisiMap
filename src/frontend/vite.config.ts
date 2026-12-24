@@ -9,10 +9,19 @@ export default defineConfig({
         }
     })],
     build: {
-        assetsInlineLimit: 0
+        assetsInlineLimit: 0,
+        license: {
+            fileName: 'licenses.json'
+        },
+        rollupOptions: {
+            input: ['index.html', 'licenses.html']
+        }
     },
     server: {
         host: true,
+        proxy: {
+            '/api': 'http://localhost:8080'
+        },
         watch: {
             usePolling: true,
             interval: 100

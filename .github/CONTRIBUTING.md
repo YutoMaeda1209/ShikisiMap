@@ -99,26 +99,8 @@
 - 敷嶋てとらがスポットに初めて訪れた動画
 - 敷嶋てとらがスポットに最も詳しく言及している動画
 
-### フォーマット
+### 追加の流れ
 
-スポットは`src/frontend/src/data.json`に [GeoJSON](https://datatracker.ietf.org/doc/html/rfc7946) 形式で追加します。下記のフィールド一覧に従って追記してください。
-
-- `type`: string - `Feature`固定
-- `properties`
-  - `name`: string - スポット名
-  - `address`: string - スポットの正確な住所
-  - `isClosed`: boolean - 現在閉業している場合は`true`
-  - `youtubeId`: string - スポットが登場する YouTube 動画の ID
-  - `timestamp`: string - スポットが登場する YouTube 動画内のタイムスタンプ (秒)
-- `geometry`
-  - `type`: string - `Point`固定
-  - `coordinates`: array[number] - `address`の座標 ([経度, 緯度] の順)
-
-### レビュー手順
-
-1. どのようなスポットを追加するかを Issue で提案する
-1. `src/frontend/src/data.json`にスポットを追加する
-1. [コントリビュートの流れ](#コントリビュートの流れ)に従って、プルリクエストを作成する
-1. 1 名以上のレビュアーが掲載妥当性、フォーマット、情報を確認する
-1. レビュアーがスクリプトを実行して ID を付与する
-1. 承認後にマージする
+1. [スポットリクエスト](https://github.com/YutoMaeda1209/ShikisiMap/issues/new?template=spot_request.yml)のテンプレートで Issue を作成する
+1. メンテナーが掲載妥当性と情報を確認する
+1. メンテナーがサイトの管理画面からスポットを登録し、Issue をクローズする

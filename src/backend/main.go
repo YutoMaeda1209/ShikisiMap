@@ -1,69 +1,89 @@
 package main
 
 import (
-	"context"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
-	"github.com/gin-contrib/cors"
-	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/jackc/pgx/v5/stdlib"
+	_ "github.com/joho/godotenv/autoload"
 	"github.com/pressly/goose/v3"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 
 	"github.com/YutoMaeda1209/ShikisiMap/src/backend/migrations"
-
-	// Not used yet; keeps the dependency until Google login is implemented.
-	_ "golang.org/x/oauth2/google"
 )
 
 func main() {
-	ctx := context.Background()
+	// distrolessのイメージにはcurlやwgetがないので、ヘルスチェックも自身で行う。
+	if len(os.Args) == 3 && os.Args[1] == "healthcheck" {
+		if err := checkHealth(os.Args[2]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 
-	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	db, err := openDB(os.Getenv("DATABASE_URL"))
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer pool.Close()
-
-	if err := migrate(pool); err != nil {
+	if err := migrate(db); err != nil {
 		log.Fatal(err)
 	}
 
-	r := gin.Default()
-	r.Use(cors.New(cors.Config{
-		AllowOrigins: allowOrigins(),
-		AllowMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE"},
-		AllowHeaders: []string{"Content-Type"},
-	}))
-	r.GET("/healthz", func(c *gin.Context) {
-		if err := pool.Ping(c.Request.Context()); err != nil {
-			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "db unavailable"})
-			return
-		}
-		c.JSON(http.StatusOK, gin.H{"status": "ok"})
-	})
-	if err := r.Run(":8080"); err != nil {
-		log.Fatal(err)
-	}
+	s := newServer(db,
+		strings.TrimSuffix(envOr("PUBLIC_ORIGIN", "http://localhost:5173"), "/"),
+		os.Getenv("ADMIN_GOOGLE_SUB"),
+		os.Getenv("GOOGLE_OAUTH_CLIENT_ID"),
+		os.Getenv("GOOGLE_OAUTH_CLIENT_SECRET"))
+	log.Fatal(http.ListenAndServe(envOr("LISTEN_ADDR", ":8080"), s.handler()))
 }
 
-func migrate(pool *pgxpool.Pool) error {
-	db := stdlib.OpenDBFromPool(pool)
-	defer db.Close()
+func checkHealth(url string) error {
+	resp, err := http.Get(url)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("unhealthy: %s", resp.Status)
+	}
+	return nil
+}
 
+func openDB(url string) (*gorm.DB, error) {
+	return gorm.Open(postgres.Open(url), &gorm.Config{
+		TranslateError: true,
+		Logger: logger.New(log.Default(), logger.Config{
+			SlowThreshold:             200 * time.Millisecond,
+			LogLevel:                  logger.Warn,
+			IgnoreRecordNotFoundError: true,
+			// ユーザーの名前などをログに残さない。
+			ParameterizedQueries: true,
+		}),
+	})
+}
+
+// migrateはSQLのマイグレーションを実行する。
+// GORMのAutoMigrateは、PostGIS拡張やトリガーを作成できないので使わない。
+func migrate(db *gorm.DB) error {
+	sqlDB, err := db.DB()
+	if err != nil {
+		return err
+	}
 	goose.SetBaseFS(migrations.FS)
 	if err := goose.SetDialect("postgres"); err != nil {
 		return err
 	}
-	return goose.Up(db, ".")
+	return goose.Up(sqlDB, ".")
 }
 
-func allowOrigins() []string {
-	if v := os.Getenv("CORS_ALLOW_ORIGINS"); v != "" {
-		return strings.Split(v, ",")
+func envOr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
 	}
-	return []string{"http://localhost:5173"}
+	return fallback
 }

@@ -1,0 +1,61 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      # Tailscaleの認証に使うOIDCトークン
+      id-token: write
+    environment: production
+    defaults:
+      run:
+        # パイプの途中の失敗も検出する
+        shell: bash
+    concurrency:
+      group: deploy
+    env:
+      SERVER: ssh://deploy@shikisimap.taile65cb9.ts.net
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      ADMIN_GOOGLE_SUB: ${{ secrets.ADMIN_GOOGLE_SUB }}
+      GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+      BACKUP_REPOSITORY: ${{ secrets.BACKUP_REPOSITORY }}
+      BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+      BACKUP_ACCESS_KEY_ID: ${{ secrets.BACKUP_ACCESS_KEY_ID }}
+      BACKUP_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_SECRET_ACCESS_KEY }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+      - name: Build Images
+        run: docker compose build
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4.2.0
+        with:
+          oauth-client-id: ${{ vars.TS_CLIENT_ID }}
+          audience: ${{ vars.TS_AUDIENCE }}
+          tags: tag:deploy
+          ping: shikisimap.taile65cb9.ts.net
+      # Tailscale SSHがtailnetのIDでランナーを認証するので、SSH鍵は不要
+      - name: Trust the Host Key
+        run: |
+          mkdir -p ~/.ssh
+          echo 'StrictHostKeyChecking accept-new' >> ~/.ssh/config
+      - name: Send Images
+        run: docker save shikisimap-web shikisimap-backend shikisimap-backup | gzip | docker -H "$SERVER" load
+      - name: Start Containers
+        run: |
+          docker -H "$SERVER" compose up -d --wait --wait-timeout 180 --remove-orphans
+          docker -H "$SERVER" image prune -f

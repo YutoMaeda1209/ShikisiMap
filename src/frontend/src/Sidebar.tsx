@@ -1,104 +1,77 @@
-import { useEffect, useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Link from "@mui/material/Link";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import type { ReactNode } from "react";
+import { loginUrl } from "./api";
 import logo from "./assets/img/logo.webp";
-import BottomSheet from "./BottomSheet";
-import { useLocationSelection } from "./locationSelectionContext";
-import { useMapData } from "./mapDataContext";
-import "./Sidebar.css";
-import SpotList from "./SpotList";
-import useSidebarEvents from "./useSidebarEvents";
-import useSidebarLayout from "./useSidebarLayout";
 
-function Sidebar() {
-  const { listSpotData } = useMapData();
-  const [inlineVideoResetKey, setInlineVideoResetKey] = useState(0);
-  const [sheetFeature, setSheetFeature] = useState<
-    (typeof listSpotData.features)[number] | null
-  >(null);
-  const [isListOpen, setIsListOpen] = useState(true);
-  const { selectedId, select } = useLocationSelection();
-  const {
-    sidebarRef,
-    titleRef,
-    listHeight,
-    isCollapsible,
-    isCentered,
-    isBottomSheetMode,
-  } = useSidebarLayout({
-    isListOpen,
-    centeredThreshold: 0.4,
-    collapsibleThreshold: 0.4,
-    onLayoutChange: (prevState, nextState) => {
-      if (prevState.isCollapsible !== nextState.isCollapsible) {
-        setIsListOpen(!nextState.isCollapsible);
-      }
-      if (!prevState.isCentered && nextState.isCentered) {
-        setInlineVideoResetKey((prev) => prev + 1);
-      }
-    },
-  });
+type SidebarProps = {
+  /** 訪問記録を表示しない場合はnull */
+  displayName: string | null;
+  visitedCount: number;
+  spotCount: number;
+  isShared: boolean;
+  isLoggedIn: boolean;
+  /** 管理者以外では省略する。 */
+  onAddSpot?: () => void;
+  onShare: () => void;
+  onLogout: () => void;
+  /** スポットの一覧 */
+  children: ReactNode;
+};
 
-  const isSheetOpen = isBottomSheetMode && selectedId !== null && !isListOpen;
-
-  useSidebarEvents({
-    isCollapsible,
-    isBottomSheetMode,
-    setIsListOpen,
-    setSheetFeature,
-    select,
-    spots: listSpotData.features,
-  });
-
-  useEffect(() => {
-    document.body.classList.toggle("sidebar-centered", isCentered);
-    return () => {
-      document.body.classList.remove("sidebar-centered");
-    };
-  }, [isCentered]);
-
-  const sidebarClassName = [
-    isCollapsible && !isListOpen ? "collapsed" : "",
-    isCentered ? "centered" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-
+function Sidebar({ displayName, visitedCount, spotCount, isShared, isLoggedIn, onAddSpot, onShare, onLogout, children }: SidebarProps) {
   return (
-    <div
-      id="sidebarComponent"
-      ref={sidebarRef}
-      className={sidebarClassName}
-      onClick={(event) => event.stopPropagation()}
-    >
-      <div id="title" ref={titleRef}>
-        <img id="logo" src={logo} alt="Logo" />
-        <span id="subtitle">
-          非公式 敷嶋てとら <wbr />
-          聖地巡礼マップ
-        </span>
-      </div>
-      <SpotList
-        height={listHeight}
-        isCollapsible={isCollapsible}
-        isOpen={!isCollapsible || isListOpen}
-        disableInlineVideo={isCentered}
-        inlineVideoResetKey={inlineVideoResetKey}
-        onRequestOpen={() => {
-          setIsListOpen(true);
-        }}
-        onRequestClose={() => setIsListOpen(false)}
-      />
-      {isBottomSheetMode && sheetFeature ? (
-        <BottomSheet
-          feature={sheetFeature}
-          isOpen={isSheetOpen}
-          onRequestClose={() => {
-            if (!isCollapsible) return;
-            setIsListOpen(false);
-            select(null);
-          }}
-        />
-      ) : null}
-    </div>
+    <>
+      <Stack spacing={1} sx={{ p: 2, alignItems: "center" }}>
+        <Box component="img" src={logo} alt="ShikisiMap" sx={{ maxWidth: "100%", maxHeight: 72 }} />
+        <Typography variant="subtitle1" component="h1">
+          非公式 敷嶋てとら 聖地巡礼マップ
+        </Typography>
+        {displayName !== null ? (
+          <Typography variant="body2" color="text.secondary">
+            {displayName}さん: {visitedCount} / {spotCount} 件訪問済み
+          </Typography>
+        ) : null}
+        {isShared ? (
+          <Button href="/">自分の地図を開く</Button>
+        ) : isLoggedIn ? (
+          <Stack direction="row" spacing={1}>
+            <Button variant="outlined" onClick={onShare}>
+              共有
+            </Button>
+            <Button onClick={onLogout}>ログアウト</Button>
+          </Stack>
+        ) : (
+          <Button variant="contained" href={loginUrl}>
+            Googleでログイン
+          </Button>
+        )}
+        {onAddSpot ? (
+          <Button startIcon={<AddIcon />} onClick={onAddSpot}>
+            スポットを追加
+          </Button>
+        ) : null}
+      </Stack>
+      {children}
+      <Stack direction="row" spacing={2} sx={{ p: 1, justifyContent: "center" }}>
+        <Link href="/licenses.html" variant="caption" color="text.secondary">
+          ライセンス
+        </Link>
+        <Link
+          href="https://github.com/YutoMaeda1209/ShikisiMap"
+          target="_blank"
+          rel="noopener noreferrer"
+          variant="caption"
+          color="text.secondary"
+        >
+          GitHub
+        </Link>
+      </Stack>
+    </>
   );
 }
 

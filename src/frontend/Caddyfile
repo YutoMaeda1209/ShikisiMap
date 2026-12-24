@@ -1,0 +1,18 @@
+{
+	admin off
+	persist_config off
+	servers {
+		# 前段のHAProxyが付けたX-Forwarded-Forを引き継ぐ。HAProxyとはLANかTailscaleで通信する。
+		trusted_proxies static private_ranges 100.64.0.0/10
+	}
+}
+
+:8080 {
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+	handle {
+		root /srv
+		file_server
+	}
+}

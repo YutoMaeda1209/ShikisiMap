@@ -32,7 +32,7 @@ services:
       - POSTGRES_PASSWORD=shikisimap
       - POSTGRES_DB=shikisimap
     volumes:
-      # PostgreSQL 18+ images store data under a versioned subdirectory of /var/lib/postgresql.
+      # PostgreSQL 18以降のイメージは、/var/lib/postgresql以下のバージョン別ディレクトリにデータを保存する。
       - db-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U shikisimap -d shikisimap"]
