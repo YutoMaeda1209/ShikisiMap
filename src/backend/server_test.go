@@ -1,10 +1,8 @@
 package main
 
 import (
-	"context"
 	"crypto/rand"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -18,7 +16,7 @@ import (
 	"golang.org/x/oauth2"
 	"gorm.io/gorm"
 
-	"github.com/YutoMaeda1209/ShikisiMap/src/backend/seed"
+	"github.com/YutoMaeda1209/ShikisiMap/src/backend/models"
 )
 
 // newTestDBは、開発用DBのデータに触れないよう、テスト専用のDBを作成する。
@@ -68,11 +66,14 @@ func newTestDB(t *testing.T) *gorm.DB {
 
 func TestAPI(t *testing.T) {
 	db := newTestDB(t)
-	if _, err := seed.Run(context.Background(), db); err != nil {
+	if err := db.Create(&[]models.Spot{
+		{
+			Name: "A", Address: "沖縄県", Location: models.Point{Lng: 127.728391, Lat: 26.266588},
+			Appearances: []models.Appearance{{YouTubeID: "mSzp7ldiOWY", Timestamp: 89}},
+		},
+		{Name: "B", Address: "東京都", Location: models.Point{Lng: 139.7, Lat: 35.6}, IsClosed: true},
+	}).Error; err != nil {
 		t.Fatal(err)
-	}
-	if _, err := seed.Run(context.Background(), db); !errors.Is(err, seed.ErrNotEmpty) {
-		t.Fatalf("seeding again returned %v", err)
 	}
 
 	var challenge string
@@ -125,15 +126,15 @@ func TestAPI(t *testing.T) {
 
 	var spots []spot
 	do("GET", "/api/spots", "", 200, &spots)
-	if len(spots) != 197 {
+	if len(spots) != 2 {
 		t.Fatalf("got %d spots", len(spots))
 	}
 	want := spot{
-		ID: "2daf3937-73c4-4b99-8258-08d4727f4517", Name: "A&W 牧港店", Address: "〒901-2131 沖縄県浦添市牧港４丁目９−１",
-		Lat: 26.266588, Lng: 127.728391, Appearances: []appearance{{YouTubeID: "mSzp7ldiOWY", Timestamp: 89}},
+		ID: spots[0].ID, Name: "A", Address: "沖縄県", Lat: 26.266588, Lng: 127.728391,
+		Appearances: []appearance{{YouTubeID: "mSzp7ldiOWY", Timestamp: 89}},
 	}
-	if !slices.ContainsFunc(spots, func(sp spot) bool { return reflect.DeepEqual(sp, want) }) {
-		t.Fatalf("%+v is missing", want)
+	if !reflect.DeepEqual(spots[0], want) || !spots[1].IsClosed {
+		t.Fatalf("got %+v", spots)
 	}
 
 	do("GET", "/api/me", "", 401, nil)

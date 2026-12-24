@@ -32,11 +32,10 @@ Vtuberの[敷嶋てとら](https://www.youtube.com/@ch.1676)さんが投稿し�
 1. Google CloudでOAuthクライアント (ウェブアプリケーション) を作成し、承認済みのリダイレクトURIに`http://localhost:5173/api/auth/google/callback`を登録する
 1. `src/backend/.env.example`を`src/backend/.env`にコピーし、クライアントIDとシークレットを設定する (未設定でもログイン以外は動作する)
 1. スポットを追加、編集するGoogleアカウントのメールアドレスを、同じファイルの`ADMIN_EMAIL`に設定する
-1. 初期データのスポットを空のデータベースに登録し、バックエンドを起動する (`seed`は初回だけ実行する)
+1. バックエンドを起動する (テーブルは起動時に作成される)
 
     ```bash
     cd src/backend
-    go run . seed
     go run .
     ```
 

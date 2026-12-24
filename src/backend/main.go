@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"log"
 	"net/http"
 	"os"
@@ -15,7 +14,6 @@ import (
 	"gorm.io/gorm/logger"
 
 	"github.com/YutoMaeda1209/ShikisiMap/src/backend/migrations"
-	"github.com/YutoMaeda1209/ShikisiMap/src/backend/seed"
 )
 
 func main() {
@@ -25,18 +23,6 @@ func main() {
 	}
 	if err := migrate(db); err != nil {
 		log.Fatal(err)
-	}
-
-	if len(os.Args) > 1 {
-		if os.Args[1] != "seed" {
-			log.Fatalf("unknown command %q", os.Args[1])
-		}
-		n, err := seed.Run(context.Background(), db)
-		if err != nil {
-			log.Fatal(err)
-		}
-		log.Printf("registered %d spots", n)
-		return
 	}
 
 	s := newServer(db,
