@@ -21,9 +21,8 @@ function useAccount(sharedUserId: string | null, onError: (message: string) => v
         (prev) =>
           prev && {
             ...prev,
-            visitedSpotIds: visited
-              ? [...prev.visitedSpotIds, spotId]
-              : prev.visitedSpotIds.filter((id) => id !== spotId),
+            // Filtered in both cases, as a double click records the visit twice.
+            visitedSpotIds: [...prev.visitedSpotIds.filter((id) => id !== spotId), ...(visited ? [spotId] : [])],
           }
       );
     } catch {
