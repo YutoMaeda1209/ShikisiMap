@@ -1,0 +1,47 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /src/frontend
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: gomod
+    directory: /src/backend
+    schedule:
+      interval: weekly
+    groups:
+      gomod:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directories:
+      - /.devcontainer
+      - /src/backend
+      - /src/backup
+      - /src/frontend
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker-compose
+    directories:
+      - /
+      - /.devcontainer
+    schedule:
+      interval: weekly
+    ignore:
+      # PostgreSQLのメジャーバージョンを上げるには、データの移行が必要
+      - dependency-name: postgis/postgis
+        update-types:
+          - version-update:semver-major
