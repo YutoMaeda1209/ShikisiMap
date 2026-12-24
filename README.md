@@ -59,7 +59,3 @@ SELECT google_sub, display_name FROM users;
 
 ## ライセンス
 [ライセンスファイル](/LICENSE)を参照してください。
-
-| a | b | c |
-|---|---|---|
-| 1 | 2 | 3 |
