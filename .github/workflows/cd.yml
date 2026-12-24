@@ -27,7 +27,7 @@ jobs:
     concurrency:
       group: deploy
     env:
-      SERVER: ssh://deploy@shikisimap.taile65cb9.ts.net
+      SERVER: ssh://deploy@${{ secrets.DEPLOY_HOST }}
       POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
       ADMIN_GOOGLE_SUB: ${{ secrets.ADMIN_GOOGLE_SUB }}
       GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
@@ -47,7 +47,7 @@ jobs:
           oauth-client-id: ${{ vars.TS_CLIENT_ID }}
           audience: ${{ vars.TS_AUDIENCE }}
           tags: tag:deploy
-          ping: shikisimap.taile65cb9.ts.net
+          ping: ${{ secrets.DEPLOY_HOST }}
       # Tailscale SSHがtailnetのIDでランナーを認証するので、SSH鍵は不要
       - name: Trust the Host Key
         run: |

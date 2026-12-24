@@ -7,14 +7,14 @@ body:
     attributes:
       value: |
         バグを報告していただきありがとうございます。
-        以下のテンプレートに従って、できる限り詳しくバグに関する情報を教えてください。
+        以下のテンプレートに従って、できる限り詳しく記入してください。
   - type: textarea
     id: description
     attributes:
       label: バグの説明
       description: バグの内容を詳しく記入してください。スクリーンショットやログがあれば添付してください。
       placeholder: |
-        ボタンを押したときにアプリがクラッシュする。
+        ボタンを押すとアプリがクラッシュする。
     validations:
       required: true
   - type: textarea
@@ -33,8 +33,8 @@ body:
       description: バグを再現するための手順を詳しく記入してください。
       placeholder: |
         1. アプリを起動する
-        2. ホーム画面で「設定」ボタンを押す
-        3. 「通知」セクションに移動する
+        2. ホーム画面に移動する
+        3. 「設定」ボタンを押す
         4. アプリがクラッシュする
     validations:
       required: true
@@ -42,7 +42,7 @@ body:
     id: environment
     attributes:
       label: 動作環境
-      description: 動作環境に関する情報を詳しく記入してください。
+      description: バグが発生した環境の詳細を記入してください。
       placeholder: |
         - OS: Windows 10
         - ブラウザ: Chrome 89.0.4389.90
@@ -53,10 +53,11 @@ body:
     id: check_list
     attributes:
       label: チェックリスト
-      description: バグ報告前に以下の項目を確認してください。
+      description: バグを報告する前に以下の項目を確認してください。
       options:
         - label: 各項目について、詳しく記入しました。
-        - label: 最新バージョンで同じ問題が発生するか確認しました。
-        - label: 既に報告されているバグではないか確認しました。
+        - label: 最新バージョンで同じ問題が発生することを確認しました。
+        - label: 既に報告されているバグではないことを確認しました。
+        - label: 内容に責任を持てる形で AI を利用しました。
     validations:
       required: true

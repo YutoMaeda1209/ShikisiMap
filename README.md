@@ -53,49 +53,6 @@ SELECT google_sub, display_name FROM users;
 
 ブラウザでViteが表示するアドレス（通常は`http://localhost:5173`）にアクセスしてください。
 
-## 本番環境
-
-`main`にpushすると、GitHub Actions (`cd.yml`) が`ci.yml`の検査を通してからイメージを作り、Tailscale経由でサーバーのDockerを操作して`compose.yml`の構成を起動します。サーバー自体は[home-server](https://github.com/YutoMaeda1209/home-server)で管理しています。
-
-DBは毎日4時に`backup`コンテナがCloudflare R2へ保存します。
-
-### GitHubの設定
-
-`production` environmentに、次のSecretsを登録します。
-
-| 名前 | 値 |
-| --- | --- |
-| `POSTGRES_PASSWORD` | DBのパスワード。URLに埋め込むので英数字だけにする。最初の起動後に変えるときは、DB側も`ALTER USER`で変える |
-| `ADMIN_GOOGLE_SUB` | 管理者のGoogle Sub |
-| `GOOGLE_OAUTH_CLIENT_ID` | OAuthクライアントのID。リダイレクトURIに`https://map.mendako.dev/api/auth/google/callback`を登録する |
-| `GOOGLE_OAUTH_CLIENT_SECRET` | OAuthクライアントのシークレット |
-| `BACKUP_REPOSITORY` | `s3:https://<アカウントID>.r2.cloudflarestorage.com/<バケット名>` |
-| `BACKUP_PASSWORD` | resticのパスワード。失うとバックアップを復元できない |
-| `BACKUP_ACCESS_KEY_ID` | R2のアクセスキーID |
-| `BACKUP_SECRET_ACCESS_KEY` | R2のシークレットアクセスキー |
-
-Variablesの`TS_CLIENT_ID`と`TS_AUDIENCE`は、home-serverの手順に従って登録します。
-
-### DBの操作
-
-手元のPCからサーバーのDockerを操作します。
-
-```bash
-export DOCKER_HOST=ssh://deploy@shikisimap.taile65cb9.ts.net
-
-# すぐにバックアップする
-docker exec shikisimap-backup-1 backup
-
-# 最後のバックアップに戻す (今のデータは消える)
-docker exec shikisimap-backup-1 sh -c 'restic dump latest /tmp/shikisimap.dump > /tmp/restore.dump'
-docker stop shikisimap-backend-1
-docker exec shikisimap-db-1 dropdb -U shikisimap --force shikisimap
-docker exec shikisimap-db-1 createdb -U shikisimap shikisimap
-docker exec shikisimap-backup-1 pg_restore -d shikisimap --exit-on-error /tmp/restore.dump
-docker exec shikisimap-backup-1 rm /tmp/restore.dump
-docker start shikisimap-backend-1
-```
-
 ## コントリビューション
 コントリビューションは大歓迎です！バグ報告、機能提案、プルリクエストなど、お気軽にどうぞ。
 コントリビューション時は[コントリビューションガイドライン](/.github/CONTRIBUTING.md)を参照してください。スポットの追加基準もこちらに記載しています。
