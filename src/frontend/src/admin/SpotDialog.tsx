@@ -16,7 +16,8 @@ import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { deleteSpot, saveSpot, type Spot } from "../api";
 import { searchAddress, type Place } from "./geocode";
-import LocationPicker, { type Position } from "./LocationPicker";
+import LocationPicker from "./LocationPicker";
+import { formatPosition, parseCoordinate, parsePair, parsePosition, type PositionInput } from "./position";
 import { formatYouTubeUrl, parseYouTubeUrl } from "./youtube";
 
 type SpotDialogProps = {
@@ -30,7 +31,7 @@ type SpotDialogProps = {
 function SpotDialog({ spot, onSaved, onClose }: SpotDialogProps) {
   const [name, setName] = useState(spot?.name ?? "");
   const [address, setAddress] = useState(spot?.address ?? "");
-  const [position, setPosition] = useState<Position | null>(spot ? { lat: spot.lat, lng: spot.lng } : null);
+  const [positionInput, setPositionInput] = useState<PositionInput>(spot ? formatPosition(spot) : { lat: "", lng: "" });
   const [places, setPlaces] = useState<Place[]>([]);
   const [videoUrls, setVideoUrls] = useState(spot?.appearances.map(formatYouTubeUrl) ?? [""]);
   const [isClosed, setIsClosed] = useState(spot?.isClosed ?? false);
@@ -38,6 +39,7 @@ function SpotDialog({ spot, onSaved, onClose }: SpotDialogProps) {
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const position = parsePosition(positionInput);
   const appearances = videoUrls.map(parseYouTubeUrl).filter((appearance) => appearance !== null);
   const isValid =
     name.trim() !== "" &&
@@ -63,9 +65,9 @@ function SpotDialog({ spot, onSaved, onClose }: SpotDialogProps) {
       const found = await searchAddress(address);
       setPlaces(found);
       // 設定済みの位置は、候補が選ばれるまで変えない。
-      if (found.length > 0) setPosition((prev) => prev ?? found[0]);
-      else setError("住所が見つかりませんでした。地図を押して位置を指定してください。");
-    }, "住所を検索できませんでした。地図を押して位置を指定してください。");
+      if (found.length > 0) setPositionInput((prev) => (parsePosition(prev) ? prev : formatPosition(found[0])));
+      else setError("住所が見つかりませんでした。緯度と経度を入力するか、地図を押してください。");
+    }, "住所を検索できませんでした。緯度と経度を入力するか、地図を押してください。");
 
   const save = () =>
     run(async () => {
@@ -115,17 +117,40 @@ function SpotDialog({ spot, onSaved, onClose }: SpotDialogProps) {
                 <ListItemButton
                   key={`${place.title}-${place.lat}-${place.lng}`}
                   dense
-                  selected={place === position}
-                  onClick={() => setPosition(place)}
+                  selected={place.lat === position?.lat && place.lng === position.lng}
+                  onClick={() => setPositionInput(formatPosition(place))}
                 >
                   {place.title}
                 </ListItemButton>
               ))}
             </Stack>
           ) : null}
-          <LocationPicker position={position} onChange={setPosition} />
+          <Stack direction="row" spacing={1}>
+            {([
+              ["lat", "緯度", 90],
+              ["lng", "経度", 180],
+            ] as const).map(([key, label, limit]) => {
+              const value = positionInput[key];
+              const isInvalid = value !== "" && parseCoordinate(value, limit) === null;
+              return (
+                <TextField
+                  key={key}
+                  label={label}
+                  fullWidth
+                  value={value}
+                  error={isInvalid}
+                  helperText={isInvalid ? `-${limit}から${limit}までの数値を入力してください。` : undefined}
+                  onChange={(event) => {
+                    const text = event.target.value;
+                    setPositionInput(parsePair(text) ?? { ...positionInput, [key]: text });
+                  }}
+                />
+              );
+            })}
+          </Stack>
+          <LocationPicker position={position} onChange={(next) => setPositionInput(formatPosition(next))} />
           <Typography variant="body2" color="text.secondary">
-            地図を押すか、ピンを動かして位置を調整できます。
+            地図を押すか、ピンを動かしても位置を指定できます。「緯度, 経度」の形で貼り付けると、両方の欄に入ります。
           </Typography>
           {videoUrls.map((url, index) => {
             const isInvalid = url !== "" && parseYouTubeUrl(url) === null;
