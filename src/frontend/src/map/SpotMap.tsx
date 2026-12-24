@@ -48,14 +48,18 @@ function PanToSelected({ spot, offsetY }: { spot: Spot | null; offsetY: number }
   return null;
 }
 
-function FitToSpots({ spots }: { spots: Spot[] }) {
+function FitToSpots({ spots, paddingTop }: { spots: Spot[]; paddingTop: number }) {
   const map = useMap();
   const [isDone, setIsDone] = useState(false);
   useEffect(() => {
     if (isDone || spots.length === 0) return;
-    map.fitBounds(L.latLngBounds(spots.map(({ lat, lng }) => [lat, lng])), { padding: [48, 48], maxZoom: 14 });
+    map.fitBounds(L.latLngBounds(spots.map(({ lat, lng }) => [lat, lng])), {
+      paddingTopLeft: [48, paddingTop],
+      paddingBottomRight: [48, 48],
+      maxZoom: 14,
+    });
     map.once("moveend", () => setIsDone(true));
-  }, [map, spots, isDone]);
+  }, [map, spots, paddingTop, isDone]);
   return null;
 }
 
@@ -96,16 +100,23 @@ type SpotMapProps = {
   /** followLocationが決まるまで、つまりスポットの選択状態が確定するまではfalseにする。 */
   showLocation: boolean;
   followLocation: boolean;
-  /** 最初にすべてのスポットが収まる範囲を表示する。 */
-  fitToSpots: boolean;
+  /** これらのスポットが収まる範囲を表示する。fitKeyが変わるたびに移動し直す。 */
+  fitSpots: Spot[];
+  fitKey: number;
+  /** 地図の上端に重なる表示を避けるための余白 (px) */
+  fitPaddingTop: number;
+  /** 訪問済みのスポットを目立たせ、未訪問は薄く表示する。 */
+  isShared: boolean;
 };
 
-function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffsetY, showLocation, followLocation, fitToSpots }: SpotMapProps) {
+function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffsetY, showLocation, followLocation, fitSpots, fitKey, fitPaddingTop, isShared }: SpotMapProps) {
   return (
     <>
       <GlobalStyles
         styles={(theme) => ({
           ".marker-visited": { filter: "hue-rotate(260deg)" },
+          // opacityはLeafletがstyle属性で上書きするので、filterで薄くする。
+          ".marker-unvisited": isShared ? { filter: "grayscale(1) opacity(0.5)" } : {},
           ".marker-cluster": {
             display: "flex",
             alignItems: "center",
@@ -117,6 +128,8 @@ function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffset
             color: theme.palette.primary.contrastText,
             font: `bold 14px ${theme.typography.fontFamily}`,
           },
+          ".marker-cluster-visited": { backgroundColor: theme.palette.success.main, fontSize: 12 },
+          ".marker-cluster-unvisited": { backgroundColor: theme.palette.grey[300], color: theme.palette.grey[700], fontSize: 12 },
         })}
       />
       <MapContainer
@@ -130,7 +143,7 @@ function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffset
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           maxZoom={19}
         />
-        <MarkerCluster>
+        <MarkerCluster showVisited={isShared}>
           {spots
             .filter((spot) => spot !== selectedSpot)
             .map((spot) => (
@@ -147,7 +160,7 @@ function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffset
             onSelect={onSelect}
           />
         ) : null}
-        {fitToSpots ? <FitToSpots spots={spots} /> : null}
+        <FitToSpots key={fitKey} spots={fitSpots} paddingTop={fitPaddingTop} />
         {showLocation ? <CurrentLocation follow={followLocation} /> : null}
         <PanToSelected spot={selectedSpot} offsetY={selectedOffsetY} />
         <ClickHandler onClick={() => onSelect(null)} />

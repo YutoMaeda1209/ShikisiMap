@@ -93,15 +93,16 @@ function SpotDialog({ spot, onSaved, onClose }: SpotDialogProps) {
             onChange={(event) => setName(event.target.value)}
             slotProps={{ htmlInput: { maxLength: 200 } }}
           />
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
             <TextField
               label="住所"
               fullWidth
+              helperText="国内は都道府県から入力 (ない場合は海外扱い)"
               value={address}
               onChange={(event) => setAddress(event.target.value)}
               slotProps={{ htmlInput: { maxLength: 200 } }}
             />
-            <Button onClick={search} disabled={isBusy || address.trim() === ""} sx={{ flexShrink: 0 }}>
+            <Button onClick={search} disabled={isBusy || address.trim() === ""} sx={{ flexShrink: 0, height: 56 }}>
               位置を検索
             </Button>
           </Stack>

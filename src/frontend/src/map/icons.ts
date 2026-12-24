@@ -21,8 +21,8 @@ function createIcon(scale: number, className: string) {
 export const spotIcon = createIcon(1, "");
 
 export const spotIcons = {
-  unvisited: spotIcon,
+  unvisited: createIcon(1, "marker-unvisited"),
   visited: createIcon(1, "marker-visited"),
-  unvisitedSelected: createIcon(1.4, ""),
+  unvisitedSelected: createIcon(1.4, "marker-unvisited"),
   visitedSelected: createIcon(1.4, "marker-visited"),
 };

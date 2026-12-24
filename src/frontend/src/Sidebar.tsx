@@ -57,9 +57,20 @@ function Sidebar({ displayName, visitedCount, spotCount, isShared, isLoggedIn, o
         ) : null}
       </Stack>
       {children}
-      <Link href="/licenses.html" variant="caption" color="text.secondary" sx={{ p: 1, textAlign: "center" }}>
-        ライセンス
-      </Link>
+      <Stack direction="row" spacing={2} sx={{ p: 1, justifyContent: "center" }}>
+        <Link href="/licenses.html" variant="caption" color="text.secondary">
+          ライセンス
+        </Link>
+        <Link
+          href="https://github.com/YutoMaeda1209/ShikisiMap"
+          target="_blank"
+          rel="noopener noreferrer"
+          variant="caption"
+          color="text.secondary"
+        >
+          GitHub
+        </Link>
+      </Stack>
     </>
   );
 }
