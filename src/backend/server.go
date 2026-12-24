@@ -41,7 +41,9 @@ func (s *server) secureCookies() bool {
 }
 
 func (s *server) handler() http.Handler {
-	r := gin.Default()
+	r := gin.New()
+	// Googleから戻るURLには認可コードが含まれるので、クエリ文字列はログに残さない。
+	r.Use(gin.LoggerWithConfig(gin.LoggerConfig{SkipQueryString: true}), gin.Recovery())
 	api := r.Group("/api")
 	api.GET("/healthz", s.health)
 	api.GET("/spots", s.listSpots)
