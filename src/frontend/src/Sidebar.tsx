@@ -58,6 +58,12 @@ function Sidebar({ displayName, visitedCount, spotCount, isShared, isLoggedIn, o
       </Stack>
       {children}
       <Stack direction="row" spacing={2} sx={{ p: 1, justifyContent: "center" }}>
+        <Link href="/terms.html" variant="caption" color="text.secondary">
+          利用規約
+        </Link>
+        <Link href="/privacy.html" variant="caption" color="text.secondary">
+          プライバシーポリシー
+        </Link>
         <Link href="/licenses.html" variant="caption" color="text.secondary">
           ライセンス
         </Link>
