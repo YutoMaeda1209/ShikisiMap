@@ -50,6 +50,8 @@ function App() {
 
   const visitedSpotIds = new Set(visits?.visitedSpotIds);
   const availableSpots = sharedUserId ? spots.filter((spot) => visitedSpotIds.has(spot.id)) : spots;
+  // A link to a spot that is not there must not keep the map from showing the others.
+  const hasLinkedSpot = availableSpots.some((spot) => spot.id === initialParams.get("spotId"));
   const shownSpots = filterSpots(availableSpots, filter, visitedSpotIds);
   const selectedSpot = availableSpots.find((spot) => spot.id === selectedId) ?? null;
 
@@ -109,7 +111,7 @@ function App() {
           selectedOffsetY={isWide ? 0 : 160}
           showLocation={isLoaded}
           followLocation={selectedId === null && !sharedUserId}
-          fitToSpots={sharedUserId !== null && !initialParams.has("spotId")}
+          fitToSpots={sharedUserId !== null && !hasLinkedSpot}
         />
         {/* Leaflet's controls are at z-index 1000. */}
         {selectedSpot ? (
