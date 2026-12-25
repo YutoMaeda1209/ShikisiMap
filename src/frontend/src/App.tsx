@@ -17,6 +17,7 @@ import useAccount from "./account/useAccount";
 import SpotDialog from "./admin/SpotDialog";
 import SpotMap from "./map/SpotMap";
 import type { Spot } from "./api";
+import logo from "./assets/img/logo.webp";
 import Sidebar from "./Sidebar";
 import { filterSpots, type SpotFilter } from "./spots/filter";
 import { groupByRegion } from "./spots/regions";
@@ -161,6 +162,23 @@ function App() {
           isShared={sharedUserId !== null}
         />
         {/* Leafletの操作ボタンのz-indexが1000なので、その上に重ねる。 */}
+        {/* 共有された訪問記録では、同じ位置に達成率を表示する。 */}
+        {!isWide && !sharedUserId && !selectedSpot ? (
+          <Card elevation={3} sx={{ position: "absolute", zIndex: 1001, top: 12, left: 12 }}>
+            <CardActionArea onClick={() => setIsListOpen(true)} sx={{ px: 1.75, py: 1 }}>
+              {/* 画像の上下にある余白を切り取る。 */}
+              <Box
+                component="img"
+                src={logo}
+                alt="ShikisiMap"
+                sx={{ display: "block", width: 168, height: 28, objectFit: "cover" }}
+              />
+              <Typography variant="caption" component="div" color="text.secondary">
+                非公式 敷嶋てとら 聖地巡礼マップ
+              </Typography>
+            </CardActionArea>
+          </Card>
+        ) : null}
         {!isWide && sharedVisits && !selectedSpot ? (
           <Card elevation={3} sx={{ position: "absolute", zIndex: 1001, top: 16, left: 16, right: 16 }}>
             <CardActionArea
