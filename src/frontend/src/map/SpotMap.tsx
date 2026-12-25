@@ -7,23 +7,13 @@ import type { Spot } from "../api";
 import { spotIcons } from "./icons";
 import MarkerCluster from "./MarkerCluster";
 
-/** 現在地や選択したスポットの周辺を見せるときの縮尺 */
+/** 選択したスポットの周辺を見せるときの縮尺 */
 const detailZoom = 14;
 
-type CurrentLocationProps = {
-  /** 利用者が地図を動かす前に現在地が分かったら、そこへ移動する。 */
-  follow: boolean;
-};
-
-function CurrentLocation({ follow }: CurrentLocationProps) {
+function CurrentLocation() {
   const [position, setPosition] = useState<L.LatLng | null>(null);
-  const hasMovedRef = useRef(false);
   const map = useMapEvents({
-    movestart() {
-      hasMovedRef.current = true;
-    },
     locationfound(event) {
-      if (position === null && follow && !hasMovedRef.current) map.setView(event.latlng, Math.max(map.getZoom(), detailZoom));
       setPosition(event.latlng);
     },
   });
@@ -119,9 +109,6 @@ type SpotMapProps = {
   onSelect: (spotId: string | null) => void;
   /** 選択中のスポットを地図の中心からどれだけ上に表示するか (px) */
   selectedOffsetY: number;
-  /** followLocationが決まるまで、つまりスポットの選択状態が確定するまではfalseにする。 */
-  showLocation: boolean;
-  followLocation: boolean;
   /** これらのスポットが収まる範囲を表示する。fitKeyが変わるたびに移動し直す。 */
   fitSpots: Spot[];
   fitKey: number;
@@ -131,7 +118,7 @@ type SpotMapProps = {
   isShared: boolean;
 };
 
-function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffsetY, showLocation, followLocation, fitSpots, fitKey, fitPaddingTop, isShared }: SpotMapProps) {
+function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffsetY, fitSpots, fitKey, fitPaddingTop, isShared }: SpotMapProps) {
   const clickedIdRef = useRef<string | null>(null);
   const selectOnMap = (spotId: string | null) => {
     clickedIdRef.current = spotId;
@@ -194,7 +181,7 @@ function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffset
           />
         ) : null}
         <FitToSpots key={fitKey} spots={fitSpots} paddingTop={fitPaddingTop} />
-        {showLocation ? <CurrentLocation follow={followLocation} /> : null}
+        <CurrentLocation />
         <PanToSelected spot={selectedSpot} offsetY={selectedOffsetY} clickedIdRef={clickedIdRef} />
         <ClickHandler onClick={() => selectOnMap(null)} />
       </MapContainer>

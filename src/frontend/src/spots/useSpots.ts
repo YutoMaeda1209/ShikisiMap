@@ -3,14 +3,11 @@ import { fetchSpots, type Spot } from "../api";
 
 function useSpots(onError: (message: string) => void) {
   const [spots, setSpots] = useState<Spot[]>([]);
-  // 読み込みに失敗した場合もtrueになる。
-  const [isLoaded, setIsLoaded] = useState(false);
 
   const reloadSpots = useCallback(
     () =>
       fetchSpots()
-        .then(setSpots, () => onError("スポットを読み込めませんでした。"))
-        .finally(() => setIsLoaded(true)),
+        .then(setSpots, () => onError("スポットを読み込めませんでした。")),
     [onError]
   );
 
@@ -18,7 +15,7 @@ function useSpots(onError: (message: string) => void) {
     reloadSpots();
   }, [reloadSpots]);
 
-  return { spots, isLoaded, reloadSpots };
+  return { spots, reloadSpots };
 }
 
 export default useSpots;

@@ -44,7 +44,7 @@ function App() {
   const [error, setError] = useState<string | null>(
     initialParams.get("login") === "failed" ? "ログインできませんでした。" : null
   );
-  const { spots, isLoaded, reloadSpots } = useSpots(setError);
+  const { spots, reloadSpots } = useSpots(setError);
   const { me, isLoaded: isAccountLoaded, visits, changeVisited, saveSettings, logout } = useAccount(sharedUserId, setError);
   // リンク先のスポットが削除されている場合がある。
   const selectedId = spots.length === 0 || spots.some((spot) => spot.id === requestedId) ? requestedId : null;
@@ -149,8 +149,6 @@ function App() {
           visitedSpotIds={visitedSpotIds}
           onSelect={setSelectedId}
           selectedOffsetY={isWide ? 0 : 160}
-          showLocation={isLoaded}
-          followLocation={selectedId === null && !sharedUserId}
           fitKey={focus.count}
           fitSpots={
             focusedSpots ??
