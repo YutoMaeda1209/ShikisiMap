@@ -22,6 +22,7 @@ services:
       GIN_MODE: release
       DATABASE_URL: postgres://shikisimap:${POSTGRES_PASSWORD:?}@db:5432/shikisimap?sslmode=disable
       PUBLIC_ORIGIN: https://map.mendako.dev
+      FRONTEND_URL: http://web:8080
       ADMIN_GOOGLE_SUB: ${ADMIN_GOOGLE_SUB:?}
       GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:?}
       GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:?}
