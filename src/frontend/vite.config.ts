@@ -1,6 +1,5 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
-import { prerenderLegalPage } from './src/legal/prerender'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -8,10 +7,7 @@ export default defineConfig({
         babel: {
             plugins: ['babel-plugin-react-compiler']
         }
-    }), {
-        name: 'prerender-legal-pages',
-        transformIndexHtml: (html, { path }) => prerenderLegalPage(path, html)
-    }],
+    })],
     build: {
         assetsInlineLimit: 0,
         license: {
