@@ -17,24 +17,10 @@
   <meta name="twitter:site" content="@Yuchi1209" />
   <link rel="icon" href="/favicon.ico" />
   <title>ShikisiMap | 非公式 敷嶋てとら聖地巡礼マップ</title>
-  <style>
-    /* 地図が表示されるまでの間、クローラー向けの説明が見えないようにする。 */
-    @media (scripting: enabled) {
-      #root > :is(h1, p) {
-        display: none;
-      }
-    }
-  </style>
 </head>
 
 <body>
-  <div id="root">
-    <!-- JavaScriptを実行しないクローラー向けの説明 -->
-    <h1>ShikisiMap - 非公式 敷嶋てとら聖地巡礼マップ</h1>
-    <p>敷嶋てとらさんの動画に登場したスポットを、地図で探せるファンサイトです。地図とスポットは、ログインせずに見られます。</p>
-    <p>Googleでログインすると、訪れたスポットを記録し、共有できます。Googleアカウントの情報は、利用者の識別と表示名の初期設定にだけ使います。</p>
-    <p><a href="/privacy.html">プライバシーポリシー</a> <a href="/terms.html">利用規約</a></p>
-  </div>
+  <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 
