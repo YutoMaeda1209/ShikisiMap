@@ -14,7 +14,8 @@ type SidebarProps = {
   visitedCount: number;
   spotCount: number;
   isShared: boolean;
-  isLoggedIn: boolean;
+  /** 確認中はnull */
+  isLoggedIn: boolean | null;
   /** 管理者以外では省略する。 */
   onAddSpot?: () => void;
   onShare: () => void;
@@ -45,11 +46,16 @@ function Sidebar({ displayName, visitedCount, spotCount, isShared, isLoggedIn, o
             </Button>
             <Button onClick={onLogout}>ログアウト</Button>
           </Stack>
-        ) : (
-          <Button variant="contained" href={loginUrl}>
-            Googleでログイン
-          </Button>
-        )}
+        ) : isLoggedIn === false ? (
+          <>
+            <Typography variant="body2" color="text.secondary">
+              敷嶋てとらさんの動画に登場したスポットを地図で探せます。ログインすると訪れたスポットを記録し共有できます。
+            </Typography>
+            <Button variant="contained" href={loginUrl}>
+              Googleでログイン
+            </Button>
+          </>
+        ) : null}
         {onAddSpot ? (
           <Button startIcon={<AddIcon />} onClick={onAddSpot}>
             スポットを追加

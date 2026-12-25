@@ -45,7 +45,7 @@ function App() {
     initialParams.get("login") === "failed" ? "ログインできませんでした。" : null
   );
   const { spots, isLoaded, reloadSpots } = useSpots(setError);
-  const { me, visits, changeVisited, saveSettings, logout } = useAccount(sharedUserId, setError);
+  const { me, isLoaded: isAccountLoaded, visits, changeVisited, saveSettings, logout } = useAccount(sharedUserId, setError);
   // リンク先のスポットが削除されている場合がある。
   const selectedId = spots.length === 0 || spots.some((spot) => spot.id === requestedId) ? requestedId : null;
 
@@ -92,7 +92,7 @@ function App() {
       visitedCount={visitedSpots.length}
       spotCount={openSpots.length}
       isShared={sharedUserId !== null}
-      isLoggedIn={me !== null}
+      isLoggedIn={isAccountLoaded ? me !== null : null}
       onAddSpot={me?.isAdmin ? () => setEditedSpot("new") : undefined}
       onShare={() => setIsShareOpen(true)}
       onLogout={() => {
