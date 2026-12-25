@@ -7,6 +7,9 @@ import type { Spot } from "../api";
 import { spotIcons } from "./icons";
 import MarkerCluster from "./MarkerCluster";
 
+/** 現在地や選択したスポットの周辺を見せるときの縮尺 */
+const detailZoom = 14;
+
 type CurrentLocationProps = {
   /** 現在地が分かったら、そこへ移動する。 */
   follow: boolean;
@@ -16,7 +19,7 @@ function CurrentLocation({ follow }: CurrentLocationProps) {
   const [position, setPosition] = useState<L.LatLng | null>(null);
   const map = useMapEvents({
     locationfound(event) {
-      if (position === null && follow) map.panTo(event.latlng);
+      if (position === null && follow) map.setView(event.latlng, Math.max(map.getZoom(), detailZoom));
       setPosition(event.latlng);
     },
   });
@@ -38,13 +41,21 @@ function CurrentLocation({ follow }: CurrentLocationProps) {
   ) : null;
 }
 
-function PanToSelected({ spot, offsetY }: { spot: Spot | null; offsetY: number }) {
+type PanToSelectedProps = {
+  spot: Spot | null;
+  offsetY: number;
+  /** 地図上で選んだ場合は、見ている縮尺を変えない。 */
+  keepZoom: boolean;
+};
+
+function PanToSelected({ spot, offsetY, keepZoom }: PanToSelectedProps) {
   const map = useMap();
   useEffect(() => {
     if (!spot) return;
-    const point = map.project([spot.lat, spot.lng]).add([0, offsetY]);
-    map.panTo(map.unproject(point));
-  }, [map, spot, offsetY]);
+    const zoom = keepZoom ? map.getZoom() : Math.max(map.getZoom(), detailZoom);
+    const point = map.project([spot.lat, spot.lng], zoom).add([0, offsetY]);
+    map.setView(map.unproject(point, zoom), zoom);
+  }, [map, spot, offsetY, keepZoom]);
   return null;
 }
 
@@ -56,7 +67,7 @@ function FitToSpots({ spots, paddingTop }: { spots: Spot[]; paddingTop: number }
     map.fitBounds(L.latLngBounds(spots.map(({ lat, lng }) => [lat, lng])), {
       paddingTopLeft: [48, paddingTop],
       paddingBottomRight: [48, 48],
-      maxZoom: 14,
+      maxZoom: detailZoom,
     });
     map.once("moveend", () => setIsDone(true));
   }, [map, spots, paddingTop, isDone]);
@@ -110,6 +121,13 @@ type SpotMapProps = {
 };
 
 function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffsetY, showLocation, followLocation, fitSpots, fitKey, fitPaddingTop, isShared }: SpotMapProps) {
+  /** 最後に地図上で選んだスポットのID */
+  const [clickedId, setClickedId] = useState<string | null>(null);
+  const selectOnMap = (spotId: string | null) => {
+    setClickedId(spotId);
+    onSelect(spotId);
+  };
+
   return (
     <>
       <GlobalStyles
@@ -137,8 +155,9 @@ function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffset
         })}
       />
       <MapContainer
-        center={[35.676423, 139.650027]}
-        zoom={14}
+        // スマートフォンの幅でも、北海道から九州までが収まる範囲
+        center={[37.5, 137]}
+        zoom={5}
         zoomControl={false}
         style={{ height: "100%", width: "100%" }}
       >
@@ -151,7 +170,7 @@ function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffset
           {spots
             .filter((spot) => spot !== selectedSpot)
             .map((spot) => (
-              <SpotMarker key={spot.id} spot={spot} isVisited={visitedSpotIds.has(spot.id)} onSelect={onSelect} />
+              <SpotMarker key={spot.id} spot={spot} isVisited={visitedSpotIds.has(spot.id)} onSelect={selectOnMap} />
             ))}
         </MarkerCluster>
         {/* 選択中のスポットが常に見えるよう、クラスタには含めない。 */}
@@ -161,13 +180,13 @@ function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffset
             spot={selectedSpot}
             isVisited={visitedSpotIds.has(selectedSpot.id)}
             isSelected
-            onSelect={onSelect}
+            onSelect={selectOnMap}
           />
         ) : null}
         <FitToSpots key={fitKey} spots={fitSpots} paddingTop={fitPaddingTop} />
         {showLocation ? <CurrentLocation follow={followLocation} /> : null}
-        <PanToSelected spot={selectedSpot} offsetY={selectedOffsetY} />
-        <ClickHandler onClick={() => onSelect(null)} />
+        <PanToSelected spot={selectedSpot} offsetY={selectedOffsetY} keepZoom={selectedSpot?.id === clickedId} />
+        <ClickHandler onClick={() => selectOnMap(null)} />
       </MapContainer>
     </>
   );
