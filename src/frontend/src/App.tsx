@@ -212,7 +212,13 @@ function App() {
       </Box>
 
       {me && isShareOpen ? (
-        <ShareDialog me={me} onSave={saveSettings} onClose={() => setIsShareOpen(false)} />
+        <ShareDialog
+          me={me}
+          visitedCount={visitedSpots.length}
+          spotCount={openSpots.length}
+          onSave={saveSettings}
+          onClose={() => setIsShareOpen(false)}
+        />
       ) : null}
       {editedSpot ? (
         <SpotDialog

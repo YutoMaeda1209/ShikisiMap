@@ -13,14 +13,22 @@ import type { Me } from "../api";
 
 type ShareDialogProps = {
   me: Me;
+  visitedCount: number;
+  spotCount: number;
   onSave: (settings: Pick<Me, "displayName" | "profilePublic">) => void;
   onClose: () => void;
 };
 
-function ShareDialog({ me, onSave, onClose }: ShareDialogProps) {
+function hashName(name: string): string {
+  return [...name].reduce((hash, char) => (hash * 31 + char.codePointAt(0)!) >>> 0, 0).toString(36);
+}
+
+function ShareDialog({ me, visitedCount, spotCount, onSave, onClose }: ShareDialogProps) {
   const [displayName, setDisplayName] = useState(me.displayName);
   const [profilePublic, setProfilePublic] = useState(me.profilePublic);
-  const shareUrl = `${window.location.origin}/?user=${me.id}`;
+  // SNSはURLごとに画像を保存するので、画像に載る件数や表示名が変わったらURLも変える。
+  const version = `${visitedCount}-${spotCount}-${hashName(me.displayName)}`;
+  const shareUrl = `${window.location.origin}/?user=${me.id}&v=${version}`;
 
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="xs">
