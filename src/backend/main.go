@@ -36,6 +36,7 @@ func main() {
 
 	s := newServer(db,
 		strings.TrimSuffix(envOr("PUBLIC_ORIGIN", "http://localhost:5173"), "/"),
+		strings.TrimSuffix(envOr("FRONTEND_URL", "http://localhost:5173"), "/"),
 		os.Getenv("ADMIN_GOOGLE_SUB"),
 		os.Getenv("GOOGLE_OAUTH_CLIENT_ID"),
 		os.Getenv("GOOGLE_OAUTH_CLIENT_SECRET"))

@@ -15,15 +15,18 @@ import (
 type server struct {
 	db             *gorm.DB
 	publicOrigin   string
+	frontendURL    string
 	adminGoogleSub string
 	oauth          *oauth2.Config
 	userInfoURL    string
+	cardImages     cardImages
 }
 
-func newServer(db *gorm.DB, publicOrigin, adminGoogleSub, clientID, clientSecret string) *server {
+func newServer(db *gorm.DB, publicOrigin, frontendURL, adminGoogleSub, clientID, clientSecret string) *server {
 	return &server{
 		db:             db,
 		publicOrigin:   publicOrigin,
+		frontendURL:    frontendURL,
 		adminGoogleSub: adminGoogleSub,
 		oauth: &oauth2.Config{
 			ClientID:     clientID,
@@ -44,10 +47,12 @@ func (s *server) handler() http.Handler {
 	r := gin.New()
 	// Googleから戻るURLには認可コードが含まれるので、クエリ文字列はログに残さない。
 	r.Use(gin.LoggerWithConfig(gin.LoggerConfig{SkipQueryString: true}), gin.Recovery())
+	r.GET("/", s.getSharePage)
 	api := r.Group("/api")
 	api.GET("/healthz", s.health)
 	api.GET("/spots", s.listSpots)
 	api.GET("/users/:id", s.getProfile)
+	api.GET("/users/:id/card", s.getShareCard)
 	api.GET("/auth/google/login", s.login)
 	api.GET("/auth/google/callback", s.loginCallback)
 	api.DELETE("/session", s.logout)

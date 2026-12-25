@@ -11,8 +11,26 @@
 	handle /api/* {
 		reverse_proxy backend:8080
 	}
+	# 共有された訪問記録には、SNS用の情報をバックエンドが埋め込む。
+	@share {
+		method GET
+		path /
+		query user=*
+	}
+	handle @share {
+		reverse_proxy backend:8080
+	}
 	handle {
 		root /srv
 		file_server
+	}
+	# バックエンドが停止していても、共有リンクから画面を開けるようにする。
+	handle_errors {
+		handle @share {
+			root /srv
+			file_server {
+				status 200
+			}
+		}
 	}
 }

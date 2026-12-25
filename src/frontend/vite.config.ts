@@ -20,7 +20,9 @@ export default defineConfig({
     server: {
         host: true,
         proxy: {
-            '/api': 'http://localhost:8080'
+            '/api': 'http://localhost:8080',
+            // 本番環境のCaddyfileと同じく、共有された訪問記録はバックエンドが返す。
+            '^/\\?(.*&)?user=': 'http://localhost:8080'
         },
         watch: {
             usePolling: true,

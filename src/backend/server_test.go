@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/rand"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -93,10 +94,15 @@ func TestAPI(t *testing.T) {
 	}))
 	defer google.Close()
 
+	frontend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("<head><!-- share-meta -->default<!-- /share-meta --></head>"))
+	}))
+	defer frontend.Close()
+
 	var h http.Handler
 	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { h.ServeHTTP(w, r) }))
 	defer site.Close()
-	s := newServer(db, site.URL, "2", "id", "secret")
+	s := newServer(db, site.URL, frontend.URL, "2", "id", "secret")
 	s.oauth.Endpoint = oauth2.Endpoint{AuthURL: google.URL + "/auth", TokenURL: google.URL + "/token"}
 	s.userInfoURL = google.URL + "/userinfo"
 	h = s.handler()
@@ -166,9 +172,61 @@ func TestAPI(t *testing.T) {
 	do("PUT", "/api/me/visits/00000000-0000-0000-0000-000000000000", "", 404, nil)
 	do("PUT", "/api/me/visits/x", "", 404, nil)
 
+	getPage := func() string {
+		t.Helper()
+		res, err := client.Get(site.URL + "/?user=" + user.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		body, err := io.ReadAll(res.Body)
+		if err != nil || res.StatusCode != 200 {
+			t.Fatalf("share page: status %d, %v", res.StatusCode, err)
+		}
+		return string(body)
+	}
 	do("GET", "/api/users/"+user.ID, "", 404, nil)
+	do("GET", "/api/users/"+user.ID+"/card", "", 404, nil)
+	if page := getPage(); !strings.Contains(page, "default") || strings.Contains(page, "Alice") {
+		t.Fatalf("a private user's page is %s", page)
+	}
 	do("PATCH", "/api/me", `{"displayName":" ","profilePublic":true}`, 422, nil)
+	do("PATCH", "/api/me", `{"displayName":"\"><script>","profilePublic":true}`, 200, nil)
+	if page := getPage(); strings.Contains(page, "<script>") {
+		t.Fatalf("the name is not escaped in %s", page)
+	}
 	do("PATCH", "/api/me", `{"displayName":"Bob","profilePublic":true}`, 200, nil)
+	// 閉業したスポットは件数に含めない。
+	do("PUT", "/api/me/visits/"+spots[1].ID, "", 204, nil)
+	page := getPage()
+	do("DELETE", "/api/me/visits/"+spots[1].ID, "", 204, nil)
+	if strings.Contains(page, "default") || !strings.Contains(page, "Bobさんの巡礼記録") || !strings.Contains(page, "1か所中1か所") {
+		t.Fatalf("the shared page is %s", page)
+	}
+	card := do("GET", "/api/users/"+user.ID+"/card", "", 200, nil).Header
+	if got := card.Get("Content-Type"); got != "image/png" {
+		t.Fatalf("the card is %s", got)
+	}
+	cardReq, _ := http.NewRequest("GET", site.URL+"/api/users/"+user.ID+"/card", nil)
+	cardReq.Header.Set("If-None-Match", card.Get("ETag"))
+	cardRes, err := client.Do(cardReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cardRes.Body.Close()
+	if cardRes.StatusCode != http.StatusNotModified {
+		t.Fatalf("an unchanged card got %d", cardRes.StatusCode)
+	}
+	// 集計できない場合も、画面は表示する。
+	if err := db.Exec("ALTER TABLE visits RENAME TO visits_broken").Error; err != nil {
+		t.Fatal(err)
+	}
+	if page := getPage(); !strings.Contains(page, "default") {
+		t.Fatalf("the page without the database is %s", page)
+	}
+	if err := db.Exec("ALTER TABLE visits_broken RENAME TO visits").Error; err != nil {
+		t.Fatal(err)
+	}
 	var profile map[string]any
 	do("GET", "/api/users/"+user.ID, "", 200, &profile)
 	ids, _ := profile["visitedSpotIds"].([]any)
