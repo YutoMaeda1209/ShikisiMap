@@ -1,7 +1,7 @@
 import GlobalStyles from "@mui/material/GlobalStyles";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { CircleMarker, MapContainer, Marker, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import type { Spot } from "../api";
 import { spotIcons } from "./icons";
@@ -11,15 +11,19 @@ import MarkerCluster from "./MarkerCluster";
 const detailZoom = 14;
 
 type CurrentLocationProps = {
-  /** 現在地が分かったら、そこへ移動する。 */
+  /** 利用者が地図を動かす前に現在地が分かったら、そこへ移動する。 */
   follow: boolean;
 };
 
 function CurrentLocation({ follow }: CurrentLocationProps) {
   const [position, setPosition] = useState<L.LatLng | null>(null);
+  const hasMovedRef = useRef(false);
   const map = useMapEvents({
+    movestart() {
+      hasMovedRef.current = true;
+    },
     locationfound(event) {
-      if (position === null && follow) map.setView(event.latlng, Math.max(map.getZoom(), detailZoom));
+      if (position === null && follow && !hasMovedRef.current) map.setView(event.latlng, Math.max(map.getZoom(), detailZoom));
       setPosition(event.latlng);
     },
   });
@@ -44,18 +48,25 @@ function CurrentLocation({ follow }: CurrentLocationProps) {
 type PanToSelectedProps = {
   spot: Spot | null;
   offsetY: number;
-  /** 地図上で選んだ場合は、見ている縮尺を変えない。 */
-  keepZoom: boolean;
+  /** 地図上で選んだスポットのID。この場合は見ている縮尺を変えない。 */
+  clickedIdRef: RefObject<string | null>;
 };
 
-function PanToSelected({ spot, offsetY, keepZoom }: PanToSelectedProps) {
+function PanToSelected({ spot, offsetY, clickedIdRef }: PanToSelectedProps) {
   const map = useMap();
+  const shownIdRef = useRef<string | null>(null);
   useEffect(() => {
+    const clickedId = clickedIdRef.current;
+    const shownId = shownIdRef.current;
+    clickedIdRef.current = null;
+    shownIdRef.current = spot?.id ?? null;
     if (!spot) return;
+    // スポットの再読み込みや画面幅の変化で再実行されたときも、縮尺を変えない。
+    const keepZoom = spot.id === clickedId || spot.id === shownId;
     const zoom = keepZoom ? map.getZoom() : Math.max(map.getZoom(), detailZoom);
     const point = map.project([spot.lat, spot.lng], zoom).add([0, offsetY]);
     map.setView(map.unproject(point, zoom), zoom);
-  }, [map, spot, offsetY, keepZoom]);
+  }, [map, spot, offsetY, clickedIdRef]);
   return null;
 }
 
@@ -121,10 +132,9 @@ type SpotMapProps = {
 };
 
 function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffsetY, showLocation, followLocation, fitSpots, fitKey, fitPaddingTop, isShared }: SpotMapProps) {
-  /** 最後に地図上で選んだスポットのID */
-  const [clickedId, setClickedId] = useState<string | null>(null);
+  const clickedIdRef = useRef<string | null>(null);
   const selectOnMap = (spotId: string | null) => {
-    setClickedId(spotId);
+    clickedIdRef.current = spotId;
     onSelect(spotId);
   };
 
@@ -185,7 +195,7 @@ function SpotMap({ spots, selectedSpot, visitedSpotIds, onSelect, selectedOffset
         ) : null}
         <FitToSpots key={fitKey} spots={fitSpots} paddingTop={fitPaddingTop} />
         {showLocation ? <CurrentLocation follow={followLocation} /> : null}
-        <PanToSelected spot={selectedSpot} offsetY={selectedOffsetY} keepZoom={selectedSpot?.id === clickedId} />
+        <PanToSelected spot={selectedSpot} offsetY={selectedOffsetY} clickedIdRef={clickedIdRef} />
         <ClickHandler onClick={() => selectOnMap(null)} />
       </MapContainer>
     </>
