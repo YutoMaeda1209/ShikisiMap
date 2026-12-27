@@ -1,5 +1,6 @@
 import FormatListBulletedIcon from "@mui/icons-material/FormatListBulleted";
 import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import CardActionArea from "@mui/material/CardActionArea";
@@ -45,6 +46,8 @@ function App() {
   const [error, setError] = useState<string | null>(
     initialParams.get("login") === "failed" ? "ログインできませんでした。" : null
   );
+  // 301リダイレクトではリファラーから旧ドメインを判別できないので、Cloudflareのリダイレクトルールでfromを付ける。
+  const [isOldDomainNoticeOpen, setIsOldDomainNoticeOpen] = useState(initialParams.get("from") === "yuchigames");
   const { spots, reloadSpots } = useSpots(setError);
   const { me, isLoaded: isAccountLoaded, visits, changeVisited, saveSettings, logout } = useAccount(sharedUserId, setError);
   // リンク先のスポットが削除されている場合がある。
@@ -53,6 +56,7 @@ function App() {
   useEffect(() => {
     const url = new URL(window.location.href);
     url.searchParams.delete("login");
+    url.searchParams.delete("from");
     if (selectedId) url.searchParams.set("spotId", selectedId);
     else url.searchParams.delete("spotId");
     window.history.replaceState(null, "", url);
@@ -256,6 +260,16 @@ function App() {
       >
         <Alert severity="error" onClose={() => setError(null)}>
           {error}
+        </Alert>
+      </Snackbar>
+      {/* 同じ位置に出るエラーと重ならないよう、エラーが消えてから表示する。 */}
+      <Snackbar
+        anchorOrigin={{ vertical: "top", horizontal: "center" }}
+        open={isOldDomainNoticeOpen && error === null}
+      >
+        <Alert severity="warning" onClose={() => setIsOldDomainNoticeOpen(false)}>
+          <AlertTitle>サイトのURLが変わりました</AlertTitle>
+          map.yuchigames.comは近日中に使えなくなります。ブックマークやリンクをhttps://map.mendako.dev/に変更してください。
         </Alert>
       </Snackbar>
     </Box>
