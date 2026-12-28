@@ -114,6 +114,7 @@ func (s *server) removeVisit(c *gin.Context) {
 // getProfileはユーザーが公開している情報を返す。
 // 非公開の場合は、存在しない場合と同じ応答にして区別できないようにする。
 func (s *server) getProfile(c *gin.Context) {
+	c.Header("X-Robots-Tag", "noindex")
 	id, ok := uuidParam(c, "id")
 	if !ok {
 		return

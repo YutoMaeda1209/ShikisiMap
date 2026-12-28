@@ -21,8 +21,9 @@ export default defineConfig({
         host: true,
         proxy: {
             '/api': 'http://localhost:8080',
-            // 本番環境のCaddyfileと同じく、共有された訪問記録はバックエンドが返す。
-            '^/\\?(.*&)?user=': 'http://localhost:8080'
+            '/sitemap.xml': 'http://localhost:8080',
+            // 本番環境のCaddyfileと同じく、共有された訪問記録とスポットはバックエンドが返す。
+            '^/\\?(.*&)?(user|spotId)=': 'http://localhost:8080'
         },
         watch: {
             usePolling: true,

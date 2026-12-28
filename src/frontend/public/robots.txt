@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /api/auth/
+
+Sitemap: https://map.mendako.dev/sitemap.xml

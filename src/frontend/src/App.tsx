@@ -27,6 +27,8 @@ import SpotList from "./spots/SpotList";
 import useSpots from "./spots/useSpots";
 
 const sidebarWidth = 400;
+// index.htmlのtitleと同じ
+const siteTitle = "ShikisiMap | 非公式 敷嶋てとら聖地巡礼マップ";
 
 const initialParams = new URLSearchParams(window.location.search);
 // 共有された他のユーザーの訪問記録を表示するときのユーザーID
@@ -60,6 +62,12 @@ function App() {
     if (selectedId) url.searchParams.set("spotId", selectedId);
     else url.searchParams.delete("spotId");
     window.history.replaceState(null, "", url);
+
+    // ブラウザの共有機能はcanonicalのURLを使うことがあるので、表示中のスポットに合わせる。
+    // 共有された訪問記録は検索結果に載せないので、canonicalを使わない。
+    if (sharedUserId) return;
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonical) canonical.href = new URL(selectedId ? `/?spotId=${selectedId}` : "/", canonical.href).href;
   }, [selectedId]);
 
   // スポットの読み込み前や失敗時に、誤って0%と表示しないようにする。
@@ -75,6 +83,17 @@ function App() {
   const hasLinkedSpot = availableSpots.some((spot) => spot.id === initialParams.get("spotId"));
   const shownSpots = filterSpots(availableSpots, filter, visitedSpotIds);
   const selectedSpot = availableSpots.find((spot) => spot.id === selectedId) ?? null;
+  // 共有された訪問記録と、スポットの読み込み前は、HTMLのtitleのままにする。
+  const title =
+    sharedUserId || spots.length === 0
+      ? null
+      : selectedSpot
+        ? `${selectedSpot.name} | 非公式 敷嶋てとら聖地巡礼マップ`
+        : siteTitle;
+
+  useEffect(() => {
+    if (title) document.title = title;
+  }, [title]);
 
   const list = (
     <SpotList
