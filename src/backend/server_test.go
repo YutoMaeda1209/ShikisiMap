@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/rand"
 	"encoding/json"
+	"encoding/xml"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -95,7 +96,7 @@ func TestAPI(t *testing.T) {
 	defer google.Close()
 
 	frontend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("<head><!-- share-meta -->default<!-- /share-meta --></head>"))
+		w.Write([]byte("<head><!-- page-meta -->default\n<link rel=\"canonical\" href=\"/\" />\n<!-- /page-meta --></head>"))
 	}))
 	defer frontend.Close()
 
@@ -172,22 +173,57 @@ func TestAPI(t *testing.T) {
 	do("PUT", "/api/me/visits/00000000-0000-0000-0000-000000000000", "", 404, nil)
 	do("PUT", "/api/me/visits/x", "", 404, nil)
 
-	getPage := func() string {
+	getPageAt := func(query, robots string) string {
 		t.Helper()
-		res, err := client.Get(site.URL + "/?user=" + user.ID)
+		res, err := client.Get(site.URL + "/?" + query)
 		if err != nil {
 			t.Fatal(err)
 		}
 		defer res.Body.Close()
 		body, err := io.ReadAll(res.Body)
 		if err != nil || res.StatusCode != 200 {
-			t.Fatalf("share page: status %d, %v", res.StatusCode, err)
+			t.Fatalf("page %s: status %d, %v", query, res.StatusCode, err)
+		}
+		if got := res.Header.Get("X-Robots-Tag"); got != robots {
+			t.Fatalf("page %s: X-Robots-Tag is %q", query, got)
 		}
 		return string(body)
 	}
+	getPage := func() string {
+		t.Helper()
+		// 共有された訪問記録は、スポットを選択していても検索結果に載せない。
+		return getPageAt("spotId="+spots[0].ID+"&user="+user.ID, "noindex")
+	}
+	spotURL := site.URL + "/?spotId=" + spots[0].ID
+	if page := getPageAt("spotId="+spots[0].ID, ""); strings.Contains(page, "default") ||
+		!strings.Contains(page, "<title>A | ") || !strings.Contains(page, "沖縄県") || strings.Contains(page, "閉業") ||
+		!strings.Contains(page, `<link rel="canonical" href="`+spotURL+`" />`) {
+		t.Fatalf("the spot page is %s", page)
+	}
+	if page := getPageAt("spotId="+spots[1].ID, ""); !strings.Contains(page, "閉業") {
+		t.Fatalf("the closed spot page is %s", page)
+	}
+	for _, id := range []string{"x", "00000000-0000-0000-0000-000000000000"} {
+		if page := getPageAt("spotId="+id, ""); !strings.Contains(page, "default") {
+			t.Fatalf("the page of a missing spot is %s", page)
+		}
+	}
+	sitemapRes, err := client.Get(site.URL + "/sitemap.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sitemapRes.Body.Close()
+	var urls sitemap
+	if err := xml.NewDecoder(sitemapRes.Body).Decode(&urls); err != nil {
+		t.Fatal(err)
+	}
+	if len(urls.URLs) != 3 || urls.URLs[0].Loc != site.URL+"/" ||
+		!slices.ContainsFunc(urls.URLs, func(u sitemapURL) bool { return u.Loc == spotURL && u.LastMod != "" }) {
+		t.Fatalf("the sitemap is %+v", urls)
+	}
 	do("GET", "/api/users/"+user.ID, "", 404, nil)
 	do("GET", "/api/users/"+user.ID+"/card", "", 404, nil)
-	if page := getPage(); !strings.Contains(page, "default") || strings.Contains(page, "Alice") {
+	if page := getPage(); !strings.Contains(page, "default") || strings.Contains(page, "Alice") || strings.Contains(page, "canonical") {
 		t.Fatalf("a private user's page is %s", page)
 	}
 	do("PATCH", "/api/me", `{"displayName":" ","profilePublic":true}`, 422, nil)
@@ -200,7 +236,7 @@ func TestAPI(t *testing.T) {
 	do("PUT", "/api/me/visits/"+spots[1].ID, "", 204, nil)
 	page := getPage()
 	do("DELETE", "/api/me/visits/"+spots[1].ID, "", 204, nil)
-	if strings.Contains(page, "default") || !strings.Contains(page, "Bobさんの巡礼記録") || !strings.Contains(page, "1か所中1か所") {
+	if strings.Contains(page, "default") || !strings.Contains(page, "Bobさんの巡礼記録") || !strings.Contains(page, "1か所中1か所") || strings.Contains(page, "canonical") {
 		t.Fatalf("the shared page is %s", page)
 	}
 	card := do("GET", "/api/users/"+user.ID+"/card", "", 200, nil).Header
@@ -225,6 +261,20 @@ func TestAPI(t *testing.T) {
 		t.Fatalf("the page without the database is %s", page)
 	}
 	if err := db.Exec("ALTER TABLE visits_broken RENAME TO visits").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("ALTER TABLE spots RENAME TO spots_broken").Error; err != nil {
+		t.Fatal(err)
+	}
+	brokenRes, err := client.Get(spotURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	brokenRes.Body.Close()
+	if brokenRes.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("the spot page without the database got %d", brokenRes.StatusCode)
+	}
+	if err := db.Exec("ALTER TABLE spots_broken RENAME TO spots").Error; err != nil {
 		t.Fatal(err)
 	}
 	var profile map[string]any

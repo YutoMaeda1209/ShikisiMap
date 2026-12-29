@@ -11,25 +11,52 @@
 	handle /api/* {
 		reverse_proxy backend:8080
 	}
-	# 共有された訪問記録には、SNS用の情報をバックエンドが埋め込む。
+	handle /sitemap.xml {
+		reverse_proxy backend:8080
+	}
+	# 共有された訪問記録とスポットには、SNSと検索エンジン用の情報をバックエンドが埋め込む。
 	@share {
 		method GET
 		path /
 		query user=*
 	}
+	@spot {
+		method GET
+		path /
+		query spotId=*
+	}
 	handle @share {
 		reverse_proxy backend:8080
+	}
+	handle @spot {
+		reverse_proxy backend:8080 {
+			# handle_errorsは、バックエンドが返したエラーには働かない。
+			@error status 5xx
+			handle_response @error {
+				root /srv
+				file_server {
+					status 503
+				}
+			}
+		}
 	}
 	handle {
 		root /srv
 		file_server
 	}
-	# バックエンドが停止していても、共有リンクから画面を開けるようにする。
+	# バックエンドが停止していても、共有リンクやスポットのリンクから画面を開けるようにする。
 	handle_errors {
 		handle @share {
 			root /srv
 			file_server {
 				status 200
+			}
+		}
+		# 検索エンジンがトップページの重複と判断しないよう、一時的な障害であることを示す。
+		handle @spot {
+			root /srv
+			file_server {
+				status 503
 			}
 		}
 	}
