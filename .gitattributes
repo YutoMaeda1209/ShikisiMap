@@ -1,5 +1,2 @@
 # Auto detect text files and perform LF normalization
-* text eol=lf
-*.webp binary
-*.ico binary
-*.otf binary
+* text=auto eol=lf
