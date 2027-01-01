@@ -1,7 +1,6 @@
 import { createElementObject, createPathComponent, extendContext } from "@react-leaflet/core";
 import L from "leaflet";
-import "leaflet.markercluster";
-import "leaflet.markercluster/dist/MarkerCluster.css";
+import { MarkerClusterGroup, type MarkerCluster as Cluster } from "leaflet.markercluster";
 import type { ReactNode } from "react";
 import { spotIcons } from "./icons";
 
@@ -11,8 +10,12 @@ type MarkerClusterProps = {
   children?: ReactNode;
 };
 
-function createVisitedIcon(cluster: L.MarkerCluster) {
-  const visitedCount = cluster.getAllChildMarkers().filter((marker) => marker.options.icon === spotIcons.visited).length;
+function countVisited(cluster: Cluster) {
+  return cluster.getAllChildMarkers().filter((marker) => marker.options.icon === spotIcons.visited).length;
+}
+
+function createVisitedIcon(cluster: Cluster) {
+  const visitedCount = countVisited(cluster);
   return L.divIcon({
     html: `${visitedCount}/${cluster.getChildCount()}`,
     className: `marker-cluster marker-cluster-${visitedCount > 0 ? "visited" : "unvisited"}`,
@@ -22,15 +25,20 @@ function createVisitedIcon(cluster: L.MarkerCluster) {
 
 // Leafletのプラグインをreact-leafletで使えるようにする。
 // 子のマーカーは、地図ではなくクラスタのグループに追加される。
-const MarkerCluster = createPathComponent<L.MarkerClusterGroup, MarkerClusterProps>(({ showVisited }, context) => {
-  const group = L.markerClusterGroup({
+const MarkerCluster = createPathComponent<L.FeatureGroup, MarkerClusterProps>(({ showVisited }, context) => {
+  // 同梱の型はLeaflet 2.0向けで、1.9の型と合わない。
+  const group = new MarkerClusterGroup({
     showCoverageOnHover: false,
     maxClusterRadius: 50,
+    clusterLabel: (cluster) =>
+      showVisited
+        ? `${cluster.getChildCount()}件中${countVisited(cluster)}件訪問済み`
+        : `${cluster.getChildCount()}件のスポット`,
     iconCreateFunction: showVisited
       ? createVisitedIcon
       : (cluster) =>
           L.divIcon({ html: String(cluster.getChildCount()), className: "marker-cluster", iconSize: [40, 40] }),
-  });
+  }) as unknown as L.FeatureGroup;
   return createElementObject(group, extendContext(context, { layerContainer: group }));
 });
 
