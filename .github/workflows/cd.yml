@@ -38,7 +38,7 @@ jobs:
       BACKUP_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_SECRET_ACCESS_KEY }}
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Build Images
         run: docker compose build
       - name: Connect to Tailscale
